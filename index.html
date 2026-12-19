@@ -329,11 +329,20 @@ footer{max-width:1440px;margin:0 auto;padding:6px 18px 34px;color:var(--mut);fon
 <section class="panel" id="panel2">
   <div class="card">
     <h2><i data-lucide="scan-search"></i>교육과정·계획서 원문 정밀 대조</h2>
-    <p class="desc">탑재된 교육과정 문서[서식 2, 4]와 활동 계획서[서식 1, 3, 5] 전문을 스캔해 성취기준 코드 체계, 핵심아이디어, 진술 형식, 평가계획 정합성, 운영 여건을 자동 진단합니다. 국가교육과정 성취기준과의 중복은 코드가 아니라 <strong>문장 유사도</strong>로 판정합니다. 학교 성취기준 문장을 2022 개정 국가교육과정 초등 전 교과 성취기준 611개 원문과 대조합니다. <strong>과목</strong>은 새 성취기준 개발이 원칙이라 유사도 65% 이상을 중복 의심(수정)으로, <strong>활동</strong>은 기존 성취기준 재구조화가 가능하되 유사성을 지양하므로 65~84%는 재구조화 근거 확인 필요로, 85% 이상은 중복 의심으로 표시합니다(45~64%는 공통 확인 필요). 아울러 참고 자료 기준인 <strong>내용 영역 핵심 1개, 지식·이해 명사형/과정·기능 외현적 행동동사/가치·태도 명사형, 영역별 성취기준 2~3개·2범주 이상 결합·포괄적 진술·‘~한다’ 종결, 차시별 지도계획 최소 10차시·학습주제 탐구 질문·비고의 교수·학습 방법과 학생 주도 탐구 전략, 평가계획 7항목·평가 영역=내용 영역·모든 성취기준 평가·NEIS 세부능력 및 특기사항 구체화, 활동 계획서의 교내 중복 없는 활동명·유사 교과·지역 연계·교재·지도교사 확보</strong>를 공식 17개 체크리스트 연번에 연결해 진단합니다. 추출이 불확실하거나 설계 판단이 필요한 기준은 ‘수정’으로 단정하지 않고 <strong>확인 필요</strong>로 표시합니다.</p>
+    <p class="desc">탑재된 교육과정 문서[서식 2, 4]와 활동 계획서[서식 1, 3, 5] 전문을 스캔해 성취기준 코드 체계, 핵심아이디어, 진술 형식, 평가계획 정합성, 운영 여건을 자동 진단합니다. 국가교육과정 성취기준과의 중복은 코드가 아니라 <strong>문장 유사도</strong>로 판정합니다. 학교 성취기준 문장을 2022 개정 국가교육과정 초등 전 교과 성취기준 611개 원문과 대조합니다. <strong>과목</strong>은 새 성취기준 개발이 원칙이라 유사도 65% 이상을 중복 의심(수정)으로, <strong>활동</strong>은 기존 성취기준 재구조화가 가능하되 유사성을 지양하므로 65~84%는 재구조화 근거 확인 필요로, 85% 이상은 중복 의심으로 표시합니다(45~64%는 공통 확인 필요). 아울러 참고 자료 기준인 <strong>내용 영역 핵심 1개, 지식·이해 명사형/과정·기능 외현적 행동동사/가치·태도 명사형, 영역별 성취기준 2~3개·2범주 이상 결합·포괄적 진술·‘~한다’ 종결, 차시별 지도계획 최소 10차시·학습주제 탐구 질문·비고의 교수·학습 방법과 학생 주도 탐구 전략, 평가계획 7항목·평가 영역=내용 영역·모든 성취기준 평가·NEIS 세부능력 및 특기사항 구체화, 활동 계획서의 교내 중복 없는 활동명·유사 교과·지역 연계·교재·지도교사 확보</strong>를 공식 17개 체크리스트 연번에 연결해 진단합니다. 아울러 교육공동체·교원 협의 기록(연번 1·2)과 엑셀 시수표↔문서 간 활동명·시수·편성 교과 불일치를 대조합니다. 추출이 불확실하거나 설계 판단이 필요한 기준은 ‘수정’으로 단정하지 않고 <strong>확인 필요</strong>로 표시합니다.</p>
     <div class="switch-row">
       <input type="checkbox" id="contMode">
       <div><label for="contMode">동일 주제 3~6학년 연속 운영 모드</label>
       <div class="small">켜면 여러 학년 문서의 핵심아이디어 문장이 전 학년 동일하게 통일되었는지 비교합니다. (핵심아이디어는 학년이 올라가도 동일하게 유지하고, 내용 요소와 성취기준의 심화도로 위계를 구분하는 것이 원칙입니다.)</div></div>
+    </div>
+    <div class="switch-row" style="display:block">
+      <label for="pasteText"><strong>파일 파싱이 실패하면 텍스트 붙여넣기로 점검</strong></label>
+      <div class="small" style="margin:4px 0 8px">구형 .hwp이거나 파일에서 글자가 추출되지 않을 때는, 한글 문서에서 전체 선택(Ctrl+A)·복사(Ctrl+C)한 내용을 아래에 붙여넣고 점검하십시오. 붙여넣은 텍스트도 탑재 문서와 같은 기준으로 진단합니다.</div>
+      <textarea id="pasteText" rows="5" placeholder="계획서·교육과정 문서 본문을 여기에 붙여넣으십시오."></textarea>
+      <div class="row-flex" style="margin-top:8px">
+        <button class="btn primary" id="btnPasteCheck" type="button"><i data-lucide="clipboard-paste"></i>붙여넣은 텍스트로 점검</button>
+        <button class="btn" id="btnPasteClear" type="button">붙여넣기 칸 비우기</button>
+      </div>
     </div>
     <div class="split">
       <div>
@@ -491,7 +500,9 @@ const CHECKS=[
    코드 일치로는 중복을 판정할 수 없다. 중복 여부는 문장 유사도로만 판정한다.
    ① 조사·어미를 떼어낸 내용어의 TF-IDF 코사인 유사도(탐구·이해·표현 같은 흔한
       동사와 일반어는 611개 전체에서의 출현 빈도로 가중치를 낮춘다)
-   ② 국가 성취기준 문장의 내용어가 학교 문장에 재현된 가중 포함률
+   ② 국가 성취기준 문장의 내용어가 학교 문장에 재현된 가중 포함률(recall)과
+      학교 문장 중 공통 내용어 비중(precision)의 조화평균 — 짧은 국가 문장이
+      긴 학교 문장에 우연히 포함된 경우의 과대 매칭을 막는다
    ③ 공백·문장부호를 제거한 글자 2-gram Dice 계수(어순·조사 변형에 강함)
    종합 유사도 = 0.45*① + 0.35*② + 0.20*③.
    65% 이상이면 중복 의심으로 연번 4에 자동 적출하고, 45~64%는 확인 필요로만
@@ -1113,12 +1124,18 @@ const NAT_RAW=`2바01-01|학교 생활 습관과 학습 습관을 형성하여 �
  return{code:"["+code+"]",bare:code,subj:NAT_SUBJ[code[1]]||"",
   band:code[0]==="2"?"1~2학년군":code[0]==="4"?"3~4학년군":"5~6학년군",text:line.slice(i+1)}});
 const NAT_CODE_SET=new Set(NAT_RAW.map(n=>n.bare));
-const STMT_SUFFIXES=["으로부터","에게서","에서는","에서도","으로는","로써","하면서","에서","에게","으로","부터","까지","처럼","보다","하는","한다","하며","하고","하기","하여","된다","되는","인다","이는","는다","른다","르는","르기","닌다","니는","있으며","으며","면서","거나","지만","도록","아서","어서","여서","고","며","을","를","이","가","은","는","의","에","와","과","도","만","로","기","다","나"].sort((a,b)=>b.length-a.length);
+const STMT_SUFFIXES=["으로부터","에게서","에서는","에서도","으로는","에서의","으로의","까지의","부터의","로써","으로써","으로서","하면서","것이다","적이다","에서","에게","으로","부터","까지","처럼","보다","하는","한다","하며","하고","하기","하여","된다","되는","인다","이는","는다","른다","르는","르기","닌다","니는","있으며","으며","면서","거나","지만","도록","아서","어서","여서","들의","들을","들이","들은","적인","적으로","것을","것이","이다","이며","이고","과의","와의","에의","고","며","을","를","이","가","은","는","의","에","와","과","도","만","로","기","다","나","들","적"].sort((a,b)=>b.length-a.length);
 const STMT_STOP=new Set(["수","있다","있는","있","및","등","통해","위해","대한","대해","관련","자신","우리","여러","다양한","적절한","것","때"]);
 function stmtStem(tok){
  tok=tok.replace(/[^0-9가-힣]/g,"");
- for(const suf of STMT_SUFFIXES)
-  if(tok.length>suf.length&&tok.endsWith(suf))return tok.slice(0,tok.length-suf.length);
+ /* 어미·조사가 겹친 토큰(학교에서는→학교, 탐구하는→탐구, 자료들을→자료)은
+    최대 3회까지 반복 제거한다. 한 번만 떼면 같은 내용어가 표기 변형마다
+    다른 토큰이 되어 유사도가 낮게 나온다. */
+ for(let k=0;k<3;k++){
+  const suf=STMT_SUFFIXES.find(x=>tok.length>x.length&&tok.endsWith(x));
+  if(!suf)break;
+  tok=tok.slice(0,tok.length-suf.length);
+ }
  return tok;
 }
 function stmtTokens(text){
@@ -1151,25 +1168,38 @@ function natIndex(){
 /* 학교 성취기준 문장 1개와 가장 유사한 국가 성취기준을 찾는다. */
 function bestNatMatch(text){
  const qtokens=stmtTokens(text);
- if(qtokens.length<3)return null;
+ if(qtokens.length<2)return null;
  const {idf,entries}=natIndex();
  const qcounts=new Map();
  qtokens.forEach(t=>qcounts.set(t,(qcounts.get(t)||0)+1));
  const qvec=new Map([...qcounts].map(([t,c])=>[t,(1+Math.log(c))*idf(t)]));
  let qnorm=0;qvec.forEach(v=>qnorm+=v*v);qnorm=Math.sqrt(qnorm)||1;
+ let qTotalIdf=0;new Set(qtokens).forEach(t=>qTotalIdf+=idf(t));
  const qbg=stmtBigrams(text);
  let best=null;
  for(const e of entries){
   let dot=0,sharedIdf=0;const shared=[];
   e.vec.forEach((v,t)=>{if(qvec.has(t)){dot+=qvec.get(t)*v;sharedIdf+=idf(t);shared.push(t)}});
-  if(shared.length<2)continue;
+  if(!shared.length)continue;
   const cos=e.norm?dot/(qnorm*e.norm):0;
-  const cont=e.totalIdf?sharedIdf/e.totalIdf:0;
+  const cont=e.totalIdf?sharedIdf/e.totalIdf:0; /* 국가 문장 재현율(recall) */
+  const prec=qTotalIdf?sharedIdf/qTotalIdf:0;   /* 학교 문장 중 공통 비중(precision) */
   let bgHit=0;qbg.forEach(b=>{if(e.bigrams.has(b))bgHit++});
   const dice=(qbg.size+e.bigrams.size)?2*bgHit/(qbg.size+e.bigrams.size):0;
-  const score=0.45*cos+0.35*cont+0.20*dice;
+  /* 공유 내용어가 1개뿐이면 그 단어가 희귀한 핵심어이고 글자 단위 겹침도
+     클 때만 실질 중복 후보로 본다(짧은 문장의 위음성 완화, 흔한 동사 1개
+     공유만으로는 적출하지 않음). */
+  if(shared.length===1&&!(shared[0].length>=3&&idf(shared[0])>=5&&(dice>=0.35||cos>=0.4)))continue;
+  /* cont만 쓰면 짧은 국가 성취기준이 긴 학교 문장에 우연히 통째로 포함될 때
+     포함률 100%로 과대 매칭된다. precision과의 조화평균(F1)으로 바꿔,
+     학교 문장의 대부분이 국가 문장과 겹칠 때만 높은 점수가 나오게 한다. */
+  const contF1=(cont+prec)?2*cont*prec/(cont+prec):0;
+  let score=0.45*cos+0.35*contF1+0.20*dice;
+  /* 길이 차이가 크고 precision이 낮으면 우연 포함으로 보고 한 번 더 감점해
+     확인 필요(45%) 문턱을 넘지 않게 차단한다. */
+  if(qtokens.length>e.vec.size*2.2&&prec<0.35)score*=0.7;
   if(!best||score>best.score)
-   best={score,cos,cont,dice,nat:e.nat,
+   best={score,cos,cont,prec,dice,nat:e.nat,
     shared:shared.filter(t=>t.length>=2).sort((a,b)=>idf(b)-idf(a))};
  }
  return best;
@@ -1659,7 +1689,7 @@ async function runInspection(){
    else if(ext==="pdf"){const t=await parsePdf(f);addDoc(f.name,t);f._status="문서 분석 완료 ("+t.length.toLocaleString()+"자)"+docHoursStatus(f.name,t)}
    else if(ext==="docx"){const t=await parseDocx(f);addDoc(f.name,t);f._status="문서 분석 완료 ("+t.length.toLocaleString()+"자)"+docHoursStatus(f.name,t)}
    else f._status="지원하지 않는 형식";
-  }catch(err){f._status="읽기 실패: "+(err&&err.message?err.message:err)}
+  }catch(err){f._status="읽기 실패: "+(err&&err.message?err.message:err)+" — 2단계 붙여넣기 입력으로 점검 가능"}
   syncFileMeta();
  }
  /* 한글(.hwpx)·PDF·DOCX 문서 내 편성표에서도 시수를 추출한다.
@@ -1713,11 +1743,20 @@ function docHoursStatus(name,text){
 }
 function addDoc(name,text,grade){
  text=String(text||"").replace(/\r/g,"").trim();
- if(!text){toast("‘"+name+"’에서 추출된 텍스트가 없습니다.");return}
+ if(!text){toast("‘"+name+"’에서 추출된 텍스트가 없습니다. 2단계 붙여넣기 입력으로 점검하십시오.");return}
  state.docs=state.docs.filter(d=>d.name!==name);
  state.docs.push({name,text,grade:grade||guessGrade(name,text)});
  activeDoc=state.docs.length-1;renderDocs();runDocScan();
 }
+/* 파싱 실패 대비: 붙여넣은 텍스트를 문서로 등록해 같은 점검을 돌린다 */
+$("#btnPasteCheck").addEventListener("click",()=>{
+ const text=$("#pasteText").value.trim();
+ if(text.length<20){toast("붙여넣은 텍스트가 너무 짧습니다. 문서 본문을 붙여넣으십시오.");return}
+ addDoc("붙여넣은 텍스트",text);
+ applyDocHours();renderDocs();runHoursCheck();runDocScan();renderReport();updateKpis();
+ toast("붙여넣은 텍스트로 점검했습니다. 진단 결과를 확인하십시오.");
+});
+$("#btnPasteClear").addEventListener("click",()=>{$("#pasteText").value="";$("#pasteText").focus()});
 /* --- xlsx: 시수편성점검(N학년) 시트 파싱 ---
    각 교과는 [고시과목 행(R) + 학교자율시간1 행(R+1) + 학교자율시간2 행(R+2)] 3개 행이 한 세트이다.
    편성시수는 고시과목 행을 포함해 세 행을 직접 더해 구한다.
@@ -2505,6 +2544,7 @@ function runDocScan(){
  const F=(no,title,detail,extra)=>docFindings.push(Object.assign({no,title,detail,level:"bad"},extra||{}));
  const activityNames={};
  const stmtOwners={};
+ const docInfos=[]; /* 엑셀↔문서 교차 검증용 문서별 활동명·교과·시수 */
  const isSubjectType=/과목/.test(state.openType||"");
  state.docs.forEach(doc=>{
   const text=doc.text,lines=text.split("\n").map(l=>l.trim()).filter(Boolean);
@@ -2561,7 +2601,7 @@ function runDocScan(){
   });
   ideaLines.forEach(l=>{
     const body=l.replace(/^.*핵심\s*아이디어\s*[:：]?\s*/,"").trim();
-    if(body.length>10&&!/(이다|한다|된다|인다|는다|지닌다|있다|없다)\.?$/.test(body))
+    if(body.length>10&&!/[가-힣]다\.?$/.test(body))
       F(4,"핵심아이디어 진술 형태 확인",`핵심아이디어는 보편적 원리를 드러내는 일반화된 진술(‘~이다 / ~한다 / ~지닌다’)로 제시하는 것이 원칙입니다. 종결 표현을 점검하십시오.`,{doc:doc.name,quote:l.slice(0,220),level:"warn"});
   });
   /* 내용 체계 3범주 진술 형식 — 표 셀이 줄 단위로 쪼개져 추출될 수 있어
@@ -2623,12 +2663,10 @@ function runDocScan(){
     F(4,"과목 개설 시 새 성취기준 개발 원칙 확인",`개설 유형이 과목으로 선택되어 있습니다. 과목은 기존 성취기준 재구조화가 아니라 새 성취기준 개발이 원칙이므로, 재구조화 표현이 남아 있지 않은지 확인하십시오.`,{doc:doc.name,level:"warn"});
   /* 3) 성취기준 진술 */
   const stmtLines=lines.filter(l=>findRawCodes(l).length||/성취기준/.test(l)&&l.length>25);
-  lines.forEach(l=>{
-    const firstCode=findRawCodes(l)[0];
-    if(firstCode&&parseCode(firstCode).kind==="nat")return; /* 국가교육과정 인용은 종결어미 점검 제외 */
-    if(/수 있다|태도를 지닌다/.test(l)&&/\[[^\]]+\d{2}-\d{2}\]/.test(l))
-      F(4,"성취기준 종결어미 미통일",`성취기준 종결어미는 ‘~한다’로 통일해야 합니다. ‘~수 있다’·‘~태도를 지닌다’ 표현을 ‘~한다’ 형태로 고치십시오.`,{doc:doc.name,quote:l.slice(0,220)});
-  });
+  /* 종결어미 미통일은 줄 안에 표현이 있다는 이유만으로 지적하지 않는다.
+     학교가 개발한 성취기준 문장의 종결이 정확히 ‘~수 있다’ 또는
+     ‘~태도를 지닌다’일 때만 아래 추출 문장 점검에서 지적한다(국가교육과정
+     인용문·본문 설명 속 표현은 제외). */
   const catWords={know:["이해","알","설명","파악","인식","개념","원리","특징","관계","의미","중요성","역할","구조","변화","영향"],proc:PROC_STEMS,value:["태도","존중","소중","즐기","참여","협력","책임","배려","공감","호기심","관심","의지","감수성","민감성","자신감","주도"]};
   lines.filter(l=>/^\[[^\]]+\d{2}-\d{2}\]/.test(l)).forEach(l=>{
     const headCode=findRawCodes(l)[0];
@@ -2656,8 +2694,13 @@ function runDocScan(){
     if(!PROC_STEMS.some(v=>st.text.includes(v)))
       F(4,"성취기준 과정·기능 동사 확인",`성취기준 서술어는 내용 체계표 과정·기능 범주의 외현적 행동동사를 활용하는 것이 원칙입니다. 아래 진술에서 과정·기능 동사가 확인되지 않으니 점검하십시오.`,{doc:doc.name,quote,level:"warn"});
     const ending=st.text.trim().replace(/\.$/,"");
-    if(!/수 있다$|태도를 지닌다$/.test(ending)&&!/(한다|된다|인다)$/.test(ending))
-      F(4,"성취기준 종결어미 확인",`성취기준은 ‘할 수 있다’보다 ‘~한다’ 종결어미를 사용하는 것이 원칙입니다. 아래 진술의 종결 표현을 ‘~한다’ 형태로 통일할 수 있는지 확인하십시오.`,{doc:doc.name,quote,level:"warn"});
+    if(/(할\s*)?수 있다$|태도를 지닌다$/.test(ending))
+      F(4,"성취기준 종결어미 미통일",`성취기준 종결어미는 ‘~한다’ 형태의 현재형 서술로 통일해야 합니다. 아래 진술의 ‘~수 있다’·‘~태도를 지닌다’ 종결을 과정·기능 동사의 ‘~한다’ 형태로 고치십시오.`,{doc:doc.name,quote});
+    else if(!/[가-힣]다$/.test(ending))
+      /* 기른다·익힌다·나눈다·살핀다·찾는다·만든다처럼 ㄴ다/는다로 끝나는
+         현재형 서술은 정상 종결이므로 지적하지 않는다. ‘~요/ ~음/ ~임/
+         명사형’처럼 서술형 종결이 아닌 경우만 확인 필요로 표시한다. */
+      F(4,"성취기준 종결어미 확인",`성취기준은 과정·기능 동사의 현재형 서술(‘~한다’·‘~기른다’·‘~찾는다’ 등 ㄴ다/는다 종결)로 진술하는 것이 원칙입니다. 아래 진술의 종결 표현이 서술형인지 확인하십시오.`,{doc:doc.name,quote,level:"warn"});
     if(/\d+\s*(가지|종류|회 이상|개 이상)/.test(st.text))
       F(4,"성취기준 포괄적 진술 확인",`성취기준은 교사의 유연한 수업 재량권을 위해 지나치게 구체적이거나 지엽적인 행동 단위 진술을 피하고 포괄적으로 진술하는 것이 원칙입니다. 아래 진술의 수치·개수 한정이 필요한지 확인하십시오.`,{doc:doc.name,quote,level:"warn"});
     const stmtKey=st.text.replace(/\s/g,"");
@@ -2672,7 +2715,7 @@ function runDocScan(){
      근거 확인 필요로, 85% 이상만 중복 의심으로 본다. */
   schoolStmts.forEach(st=>{
     const m=bestNatMatch(st.text);
-    if(!m||m.score<0.45||m.shared.length<2)return;
+    if(!m||m.score<0.45||!m.shared.length)return;
     const pct=Math.round(m.score*100);
     const sharedTxt=m.shared.slice(0,6).join(", ");
     const where=`${m.nat.band} ${m.nat.subj} ${m.nat.code}`;
@@ -2698,11 +2741,35 @@ function runDocScan(){
   const evalCheck=findEvaluatedCodes(text,developed);
   const evalIdx=evalCheck.section?evalCheck.section.start:-1;
   if(evalIdx>=0){
-    const headsText=text.slice(Math.max(0,evalIdx-1000));
-    const heads=["단원명","평가 영역","평가 요소","시기","평가 방법","성취기준","성취수준"];
-    const missing=heads.filter(h=>!headsText.replace(/\s/g,"").includes(h.replace(/\s/g,"")));
+    /* 7항목 검사는 문서 전체가 아니라 평가표 구간 안에서만 한다. 평가표제
+       이후 최대 60줄까지, 다음 큰 표제(교재·지도교사·붙임·차시계획 등)가
+       나오면 그 앞에서 끊는다. 본문 다른 곳의 단어 출현으로 열 누락을
+       통과시키지 않기 위함이다. */
+    const evalLines=text.slice(evalIdx).split("\n");
+    const tableLines=[];
+    for(const ln of evalLines){
+      if(tableLines.length>=4&&ln.trim().length<=40
+         &&/^(교재|지도교사|붙임|참고|부록|차시별|단원\s*지도|활동\s*계획서|학교운영위원장)/.test(ln.trim()))break;
+      tableLines.push(ln);
+      if(tableLines.length>=60)break;
+    }
+    const headsText=tableLines.join("\n").replace(/\s/g,"");
+    /* 동의어 표기도 같은 항목으로 인정한다: 평가 시기/시기/평가 시점,
+       환류/피드백(평가 방법·결과 활용 맥락), 도달 수준/성취수준 등. */
+    const headDefs=[
+      ["단원명",["단원명","교수학습내용","교수·학습내용"]],
+      ["평가 영역",["평가영역"]],
+      ["평가 요소",["평가요소"]],
+      ["시기",["평가시기","시기","평가시점","시점"]],
+      ["평가 방법",["평가방법","평가도구","환류","피드백"]],
+      ["성취기준",["성취기준"]],
+      ["성취수준",["성취수준","도달수준","상/중/하","상중하"]]
+    ];
+    const missing=headDefs.filter(([,syns])=>!syns.some(x=>headsText.includes(x.replace(/\s/g,"")))).map(([h])=>h);
     if(missing.length>=2)
-      F(3,"변경 전 평가계획 서식 사용",`평가계획에 변경된 서식의 필수 열(${heads.join(", ")}) 중 ‘${missing.join(", ")}’이(가) 없습니다. 단원명(교수·학습 내용)·평가 영역·평가 요소·시기·평가 방법·성취기준·3단계 성취수준(상/중/하) 7개 열 서식으로 교체하고, 평가 영역은 내용 영역과 일치시키십시오.`,{doc:doc.name});
+      F(3,"변경 전 평가계획 서식 사용",`평가표 구간에서 변경된 서식의 필수 열(${headDefs.map(([h])=>h).join(", ")}) 중 ‘${missing.join(", ")}’ ${missing.length}개 항목이 확인되지 않습니다. 단원명(교수·학습 내용)·평가 영역·평가 요소·시기·평가 방법·성취기준·3단계 성취수준(상/중/하) 7개 열 서식으로 교체하고, 평가 영역은 내용 영역과 일치시키십시오.`,{doc:doc.name});
+    else if(missing.length===1)
+      F(3,"평가계획 서식 항목 1개 확인",`평가표 구간에서 필수 열 중 ‘${missing[0]}’ 항목만 확인되지 않습니다. 표 머리행 표기(동의어·줄바꿈 포함)를 원문에서 확인하고, 실제로 누락된 열이면 7개 열 서식에 맞게 보완하십시오.`,{doc:doc.name,level:"warn",search:"평가"});
     const unevaluated=developed.filter(c=>!evalCheck.evaluated.has(c));
     if(developed.length&&unevaluated.length){
       if(evalCheck.evaluated.size===0&&!evalCheck.codeTokens)
@@ -2773,7 +2840,8 @@ function runDocScan(){
     const evalGaps=[];
     if(!/세부능력|특기사항|세특|나이스|NEIS/i.test(evalText2))evalGaps.push("NEIS 세부능력 및 특기사항 기재 연계");
     if(!/관찰|산출물|발표|포트폴리오|자기평가|동료평가|수행평가|체크리스트|면담|기록|작품|보고서|서술형|논술형/.test(evalText2))evalGaps.push("구체적인 평가 요소·방법");
-    if(!/학기|\d+\s*월|\d+\s*차시|단원\s*종료|수시|상시/.test(evalText2))evalGaps.push("구체적인 평가 시기");
+    if(!/학기|\d+\s*월|\d+\s*차시|단원\s*종료|수시|상시|평가\s*시기|평가\s*시점/.test(evalText2))evalGaps.push("구체적인 평가 시기");
+    if(!/환류|피드백|결과\s*활용|보정|재지도/.test(evalText2))evalGaps.push("평가 결과 환류(피드백) 계획");
     if(evalGaps.length)
       F(3,"평가계획 구체화 확인",`평가계획은 단원명·평가 영역·평가 요소·시기·평가 방법·성취기준·3단계 성취수준 7항목을 갖추고, 평가 요소와 방법을 NEIS 세부능력 및 특기사항에 기재할 수 있게 구체화하는 것이 설계 참고 기준입니다. 평가계획 구간에서 ‘${evalGaps.join(", ")}’이(가) 확인되지 않으니 원문에서 확인하십시오.`,{doc:doc.name,level:"warn",search:"평가"});
   }
@@ -2822,7 +2890,56 @@ function runDocScan(){
     F(17,"특정 상용 프로그램명 포함",`문서에 특정 프로그램명 ‘${w}’이(가) 포함되어 있습니다. 정보 관련 활동에서는 특정 프로그램명을 쓰지 말고 ‘블록형 프로그래밍 도구’ 같은 일반 명칭으로 교체하십시오.`,{doc:doc.name})});
   NEUTRAL.forEach(w=>{if(text.includes(w))
     F(16,"교육의 중립성 점검 필요",`‘${w}’ 관련 내용이 포함되어 있습니다. 정치적·파당적·개인적 편견이나 특정 종교교육으로 이용될 소지가 없는지 점검하십시오.`,{doc:doc.name})});
+  docInfos.push({doc:doc.name,grade:doc.grade||null,actName,relSubj,opHours:opHoursRaw});
  });
+ /* ---- 연번 1·2 협의 과정 키워드 스캔 (탑재 문서 전체 기준) ----
+    협의 기록이 별도 문서로 제출될 수 있어, 확인되지 않으면 ‘수정’으로
+    단정하지 않고 확인 필요로만 표시한다. */
+ if(state.docs.length){
+  const allText=state.docs.map(d=>d.text).join("\n");
+  const community=/설문|교육과정\s*위원회|교육과정위|학교운영위원회|학운위|학부모회|학생자치회|의견\s*수렴|수요\s*조사|희망\s*조사/.test(allText);
+  if(!community)
+    F(1,"교육공동체 협의 과정 확인 필요",`탑재 문서에서 설문조사·교육과정위원회·학교운영위원회(학운위)·학부모회·학생자치회 등 교육공동체 협의·의견 수렴 기록이 확인되지 않습니다. 협의 과정이 별도 문서에 있으면 그 문서를 함께 탑재하거나, 계획서에 협의 절차와 의견 수렴 결과를 활동 선정 근거로 명시했는지 확인하십시오.`,{level:"warn"});
+  const teacherTalk=/교원\s*협의|교사\s*협의|교직원\s*회의|학년\s*협의회|교과\s*협의회|전\s*교원|워크숍|연수\s*협의|협의\s*과정|협의\s*결과/.test(allText);
+  if(!teacherTalk)
+    F(2,"교원 협의 과정 확인 필요",`탑재 문서에서 교원 협의(교직원 회의·학년 협의회·워크숍 등)를 거쳐 운영 학년·활동 개수·주제와 방향을 결정한 기록이 확인되지 않습니다. 학교 특색·지역 여건을 고려한 선정 근거와 함께 협의 과정을 계획서에 명시했는지 확인하십시오.`,{level:"warn"});
+  else if(!/학교\s*특색|지역|마을|고장|지역사회/.test(allText))
+    F(2,"학교 특색·지역 여건 연계 확인",`교원 협의 표현은 있으나 학교 특색·지역 여건과의 연결 근거가 탑재 문서에서 확인되지 않습니다. 활동 선정이 학교 특색과 지역 맥락에 근거하는지 확인하십시오.`,{level:"warn"});
+ }
+ /* ---- 엑셀 시수표 ↔ 문서 교차 검증 ----
+    추출값이 불확실할 수 있어 불일치는 모두 확인 필요로 알리고, 같은
+    활동으로 이름이 맞을 때만 시수·교과를 비교한다. */
+ const sheetGrades=Object.keys(state.sheetData||{}).map(Number);
+ if(sheetGrades.length&&docInfos.length){
+  const normName=n=>String(n||"").replace(/\s/g,"").replace(/[(（][^)）]*[)）]/g,"").replace(/[3-6]$/,"");
+  const nameSimilar=(a,b)=>{const x=normName(a),y=normName(b);
+    return !!x&&!!y&&(x===y||x.includes(y)||y.includes(x))};
+  const subjCompat=(a,b)=>{
+    if(!a||!b||a===b)return true;
+    const groups=[["사회","도덕","사회/도덕"],["과학","실과","과학/실과"],["음악","미술","음악/미술"]];
+    return groups.some(g=>g.includes(a)&&g.includes(b));
+  };
+  const xlsxActs=(state.activities||[]).filter(a=>sheetGrades.includes(a.grade)
+    &&(String(a.name||"").trim()||num(a.sem1)+num(a.sem2)>0));
+  docInfos.filter(d=>d.actName).forEach(d=>{
+    const pool=xlsxActs.filter(a=>!d.grade||a.grade===d.grade);
+    const namedPool=pool.filter(a=>String(a.name||"").trim());
+    const matched=namedPool.filter(a=>nameSimilar(a.name,d.actName));
+    if(namedPool.length&&!matched.length)
+      F(5,"엑셀 시수표와 문서 활동명 불일치 확인",`문서 ‘${d.doc}’의 활동명 ‘${d.actName}’이(가) 시수편성 점검표${d.grade?" "+d.grade+"학년":""} 활동명(${[...new Set(namedPool.map(a=>a.name))].join(", ")})과 일치하지 않습니다. 같은 활동이면 활동명을 통일하고, 다른 학년·차년도 활동이면 학년 표기를 확인하십시오.`,{doc:d.doc,level:"warn"});
+    const compareActs=matched.length?matched:(pool.length===1?pool:[]);
+    if(d.opHours>0&&compareActs.length){
+      const totals=[...new Set(compareActs.map(a=>num(a.sem1)+num(a.sem2)).filter(t=>t>0))];
+      if(totals.length&&!totals.includes(d.opHours))
+        F(9,"엑셀 시수표와 문서 운영 시수 불일치 확인",`문서 ‘${d.doc}’의 ‘${d.actName}’ 운영 시수는 ${d.opHours}차시로 확인되나, 시수편성 점검표의 같은 활동 시수는 ${totals.join("·")}차시입니다. 학기·차년도 구분을 포함해 두 자료의 시수를 일치시키십시오.`,{doc:d.doc,level:"warn"});
+    }
+    if(d.relSubj&&matched.length){
+      const xlsxSubjs=[...new Set(matched.map(a=>a.subject).filter(Boolean))];
+      if(xlsxSubjs.length&&!xlsxSubjs.some(x=>subjCompat(x,d.relSubj)))
+        F(6,"엑셀 시수표와 문서 편성 교과 불일치 확인",`문서 ‘${d.doc}’의 ‘${d.actName}’ 편성 교과는 ‘${d.relSubj}’로 확인되나, 시수편성 점검표에서는 ‘${xlsxSubjs.join(", ")}’ 교과(군)에 편성되어 있습니다. 관련 교과 지정을 두 자료에서 일치시키십시오.`,{doc:d.doc,level:"warn"});
+    }
+  });
+ }
  /* 연속 운영 모드: 핵심아이디어 통일 */
  if(state.contMode&&state.docs.length>=2){
   const perDoc=state.docs.map(d=>({name:d.name,ideas:d.text.split("\n").filter(l=>/핵심\s*아이디어/.test(l)).map(l=>l.replace(/^.*핵심\s*아이디어\s*[:：]?\s*/,"").trim())})).filter(d=>d.ideas.length);
