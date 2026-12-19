@@ -180,6 +180,8 @@ td .calc{font-weight:800}
 .toggle button.on-bad{background:var(--bad);color:#fff}
 .auto-reasons{margin:10px 0 0;background:var(--bad-bg);border-radius:8px;padding:9px 12px;font-size:13px;color:#6d1a12}
 .auto-reasons ul{margin:4px 0 0;padding-left:18px}
+.warn-reasons{margin:10px 0 0;background:var(--warn-bg);border-radius:8px;padding:9px 12px;font-size:13px;color:#5b4a12}
+.warn-reasons ul{margin:4px 0 0;padding-left:18px}
 .phrases{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
 .phrase{border:1px solid #bcd8d7;background:#eef7f7;color:var(--teal-d);border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:700;min-height:32px}
 .phrase:hover{background:#dcf0ef}
@@ -328,7 +330,7 @@ footer{max-width:1440px;margin:0 auto;padding:6px 18px 34px;color:var(--mut);fon
 <section class="panel" id="panel2">
   <div class="card">
     <h2><i data-lucide="scan-search"></i>교육과정·계획서 원문 정밀 대조</h2>
-    <p class="desc">탑재된 교육과정 문서[서식 2, 4]와 활동 계획서[서식 1, 3, 5] 전문을 스캔해 성취기준 코드 체계, 핵심아이디어, 진술 형식, 평가계획 정합성, 운영 여건을 자동 진단합니다. 국가교육과정 성취기준과의 중복은 코드가 아니라 <strong>문장 유사도</strong>로 판정합니다. 학교 성취기준 문장을 2022 개정 국가교육과정 초등 전 교과 성취기준 611개 원문과 대조해, 유사도 65% 이상은 중복 의심으로, 45~64%는 확인 필요로 표시합니다.</p>
+    <p class="desc">탑재된 교육과정 문서[서식 2, 4]와 활동 계획서[서식 1, 3, 5] 전문을 스캔해 성취기준 코드 체계, 핵심아이디어, 진술 형식, 평가계획 정합성, 운영 여건을 자동 진단합니다. 국가교육과정 성취기준과의 중복은 코드가 아니라 <strong>문장 유사도</strong>로 판정합니다. 학교 성취기준 문장을 2022 개정 국가교육과정 초등 전 교과 성취기준 611개 원문과 대조합니다. <strong>과목</strong>은 새 성취기준 개발이 원칙이라 유사도 65% 이상을 중복 의심(수정)으로, <strong>활동</strong>은 기존 성취기준 재구조화가 가능하되 유사성을 지양하므로 65~84%는 재구조화 근거 확인 필요로, 85% 이상은 중복 의심으로 표시합니다(45~64%는 공통 확인 필요). 아울러 참고 자료 기준인 <strong>내용 영역 핵심 1개, 지식·이해 명사형/과정·기능 외현적 행동동사/가치·태도 명사형, 영역별 성취기준 2~3개·2범주 이상 결합·포괄적 진술·‘~한다’ 종결, 차시별 지도계획 최소 10차시·학습주제 탐구 질문·비고의 교수·학습 방법과 학생 주도 탐구 전략, 평가계획 7항목·평가 영역=내용 영역·모든 성취기준 평가·NEIS 세부능력 및 특기사항 구체화, 활동 계획서의 교내 중복 없는 활동명·유사 교과·지역 연계·교재·지도교사 확보</strong>를 공식 17개 체크리스트 연번에 연결해 진단합니다. 추출이 불확실하거나 설계 판단이 필요한 기준은 ‘수정’으로 단정하지 않고 <strong>확인 필요</strong>로 표시합니다.</p>
     <div class="switch-row">
       <input type="checkbox" id="contMode">
       <div><label for="contMode">동일 주제 3~6학년 연속 운영 모드</label>
@@ -353,7 +355,7 @@ footer{max-width:1440px;margin:0 auto;padding:6px 18px 34px;color:var(--mut);fon
 <section class="panel" id="panel3">
   <div class="card">
     <h2><i data-lucide="list-checks"></i>공식 17개 체크리스트 판정</h2>
-    <p class="desc">자동 검증에서 적출된 항목은 ‘수정’으로 미리 전환되어 있습니다. 컨설턴트가 직접 확인해 판정을 바꾸고, 상용구 버튼으로 의견을 빠르게 삽입한 뒤 다듬으십시오. 의견은 ④ 의견서 표 2에 그대로 반영됩니다.</p>
+    <p class="desc">자동 검증에서 적출된 항목은 ‘수정’으로 미리 전환되어 있고, 참고 자료 기준 중 불확실한 사항은 판정을 바꾸지 않는 ‘확인 필요’ 사유로 함께 표시됩니다. 컨설턴트가 직접 확인해 판정을 바꾸고, 상용구 버튼으로 의견을 빠르게 삽입한 뒤 다듬으십시오. 의견은 ④ 의견서 표 2에 그대로 반영됩니다.</p>
     <div class="row-flex mb">
       <button class="btn sm" id="btnAllOk">전체 적정으로</button>
       <button class="btn sm" id="btnReapply">자동 판정 다시 적용</button>
@@ -418,7 +420,7 @@ footer{max-width:1440px;margin:0 auto;padding:6px 18px 34px;color:var(--mut);fon
   <div class="report" id="report-preview"></div>
 </section>
 </main>
-<footer>전라남도교육청 「2027학년도 초등 학교자율시간 설계·운영 지침(2026.6.)」, 교육부 「초등학교 학교자율시간 설계·운영 매뉴얼」, 「2022 개정 교육과정 성취수준(1~6학년군)」, 교육부 고시 제2022-33호 초등학교 성취기준 원문(611개) 및 공식 컨설팅 서식을 기준으로 구성한 컨설턴트 점검 도구입니다. 자동 판정은 보조 수단이며 최종 판정은 컨설턴트가 원문과 대조해 확정하십시오. 탑재 파일은 서버로 전송되지 않습니다.<span class="copyright">© TK</span></footer>
+<footer>전라남도교육청 「2027학년도 초등 학교자율시간 설계·운영 지침(2026.6.)」, 교육부 「초등학교 학교자율시간 설계·운영 매뉴얼」, 「2022 개정 교육과정 성취수준(1~6학년군)」, 교육부 고시 제2022-33호 초등학교 성취기준 원문(611개), 공식 컨설팅 서식 및 학교자율시간 설계 참고 기준(내용 영역 핵심 1개, 영역별 성취기준 2~3개, 차시계획·평가계획 기준 등)을 기준으로 구성한 컨설턴트 점검 도구입니다. 자동 판정은 보조 수단이며 최종 판정은 컨설턴트가 원문과 대조해 확정하십시오. 탑재 파일은 서버로 전송되지 않습니다.<span class="copyright">© TK</span></footer>
 
 <div class="modal-back" id="hwpModal" role="dialog" aria-modal="true" aria-labelledby="hwpModalTitle">
   <div class="modal">
@@ -468,20 +470,20 @@ const GROUPS={
 const SUBJECT_OPTS=["국어","사회","도덕","수학","과학","실과","체육","음악","미술","영어","사회/도덕","과학/실과","음악/미술","창의적 체험활동"];
 const CHECKS=[
  {no:1,cat:"절차의 적절성",q:"학교자율시간 [활동] 운영을 위한 교육공동체의 협의를 거쳤는가? (설문조사, 교육과정위, 학운위, 학부모회, 학생자치회 등)",phrases:["교육공동체 협의 과정(설문·교육과정위원회·학운위)을 계획서에 구체적으로 명시할 것","학생·학부모 의견 수렴 결과를 활동 선정 근거로 제시할 것"]},
- {no:2,cat:"절차의 적절성",q:"교원의 협의 과정을 거쳐 운영 학년, [활동]의 개수, 주제와 방향 등을 결정하였는가? (학교특색, 지역 여건 고려)",phrases:["교원 협의 과정을 거쳐 학교 특색·지역 여건과 연결한 선정 근거를 보완할 것","운영 학년과 활동 개수 결정 사유를 명시할 것"]},
- {no:3,cat:"계획서·신청서",q:"지침의 [활동 계획서]에 제시된 내용이 온전히 포함되어 있는가? (평가 서식 변경, 미평가 성취기준, 오탈자·편집 오류 포함)",phrases:["변경된 평가계획 서식(7개 열)으로 교체할 것","평가계획에 누락된 성취기준을 모두 반영할 것","오탈자·편집 오류를 전수 점검할 것"]},
- {no:4,cat:"체계성",q:"내용체계, 성취기준, 교수·학습, 평가 등이 적절한가? (영역별 핵심아이디어 1개, 3범주 포함, 기존 성취기준 중복 방지, 성취기준 간결화)",phrases:["영역별 핵심아이디어를 1개 문장으로 정리할 것","성취기준은 2개 이상 범주를 결합해 ‘~한다’로 진술할 것","기존 교과 성취기준과 중복되지 않도록 차별화할 것","성취기준 진술을 간결하게 다듬을 것"]},
+ {no:2,cat:"절차의 적절성",q:"교원의 협의 과정을 거쳐 운영 학년, [활동]의 개수, 주제와 방향 등을 결정하였는가? (학교특색, 지역 여건 고려)",phrases:["교원 협의 과정을 거쳐 학교 특색·지역 여건과 연결한 선정 근거를 보완할 것","운영 학년과 활동 개수 결정 사유를 명시할 것","개설 필요성·내용에 지역 연계 특색(지역 자원·기관·마을 맥락)을 구체화할 것"]},
+ {no:3,cat:"계획서·신청서",q:"지침의 [활동 계획서]에 제시된 내용이 온전히 포함되어 있는가? (평가 서식 변경, 미평가 성취기준, 오탈자·편집 오류 포함)",phrases:["변경된 평가계획 서식(단원명·평가 영역·평가 요소·시기·평가 방법·성취기준·3단계 성취수준 7개 열)으로 교체할 것","평가계획에 누락된 성취기준을 모두 반영하고 평가 영역을 내용 영역과 일치시킬 것","평가 요소·방법을 NEIS 세부능력 및 특기사항에 기재할 수 있게 구체화할 것","차시별 지도계획(최소 10차시)의 학습주제를 탐구 질문으로, 비고에 교수·학습 방법과 학생 주도 탐구 전략을 명시할 것","오탈자·편집 오류를 전수 점검할 것"]},
+ {no:4,cat:"체계성",q:"내용체계, 성취기준, 교수·학습, 평가 등이 적절한가? (영역별 핵심아이디어 1개, 3범주 포함, 기존 성취기준 중복 방지, 성취기준 간결화)",phrases:["내용 영역은 핵심 1개 영역으로 제시하고 영역별 핵심아이디어를 1개 문장으로 정리할 것","지식·이해는 명사형, 과정·기능은 외현적 행동동사, 가치·태도는 명사형으로 진술할 것","성취기준은 영역별 2~3개로, 2개 이상 범주를 결합해 과정·기능 동사를 활용해 포괄적으로 ‘~한다’ 종결로 진술할 것","과목은 새 성취기준을 개발하고, 활동은 기존 성취기준 재구조화 시에도 문장 유사성을 지양해 차별화할 것","성취기준 진술을 간결하게 다듬을 것"]},
  {no:5,cat:"활동",q:"성취기준코드 작성 방법([학년+교과첫글자+활동약칭2~3글자+영역01-성취01])에 맞는가? 활동명이 단위학교 내에서 중복되는가?",phrases:["성취기준 코드를 표준 6자리 체계로 일괄 수정할 것","교내 중복 활동명을 학년 위계가 드러나게 조정할 것"]},
- {no:6,cat:"관련 교과",q:"학교자율시간 편성이 관련 교과(군)에 대한 내용으로 적절한가? (창의적 체험활동 편성 불가)",phrases:["관련 교과(군)를 지정하고 창의적 체험활동으로 편성하지 말 것","활동 내용과 관련 교과의 연계 근거를 명시할 것"]},
+ {no:6,cat:"관련 교과",q:"학교자율시간 편성이 관련 교과(군)에 대한 내용으로 적절한가? (창의적 체험활동 편성 불가)",phrases:["가장 유사한 관련 교과(군)를 지정하고 창의적 체험활동으로 편성하지 말 것","활동 내용과 관련 교과의 연계 근거를 명시할 것"]},
  {no:7,cat:"시수 편제",q:"학교자율시간 편성·운영 시수를 포함하여 교과(군)의 20% 시수 증감 범위인가?",phrases:["교과(군)별 편성시수를 기준시수의 20% 증감 범위 안으로 조정할 것","고시과목 시수와 학교자율시간 시수를 합산한 편성시수를 기준으로 증감 범위를 확인할 것"]},
  {no:8,cat:"시수 편제",q:"특정 교과나 창의적 체험활동 시수가 지나치게 감축되지 않았는가?",phrases:["특정 교과·창의적 체험활동에 감축이 쏠리지 않도록 분산할 것","감축 교과의 교육과정 운영 대책을 함께 제시할 것"]},
- {no:9,cat:"시수 편제",q:"3~4학년 학기별 최소 29시간, 5~6학년 학기별 최소 32시간을 한 학기에 편성하였는가?",phrases:["학기별 최소 시수(3·4학년 29시간, 5·6학년 32시간)를 한 학기에 집중 편성할 것","두 학기에 쪼개진 단위 활동을 한 학기로 모을 것"]},
+ {no:9,cat:"시수 편제",q:"3~4학년 학기별 최소 29시간, 5~6학년 학기별 최소 32시간을 한 학기에 편성하였는가?",phrases:["학기 단위로 운영하고 학기별 1주 시수 이상(3·4학년 29시간, 5·6학년 32시간)을 한 학기에 집중 편성할 것","두 학기에 쪼개진 단위 활동을 한 학기로 모을 것"]},
  {no:10,cat:"시수 편제",q:"한(활동/과목)의 최소 운영 시수인 10차시 이상으로 편성하였는가? 한 학기당 최대 2개 이내로 개설하였는가?",phrases:["단위 활동·과목을 최소 10차시 이상으로 편성할 것","소규모 활동을 통합해 운영 규모를 확보할 것"]},
  {no:11,cat:"시수 편제",q:"학교자율시간을 포함하여 [체육, 음악/미술] 시수가 기준시수(204/272시간) 이상인가?",phrases:["체육·음악/미술 시수를 기준시수 이상으로 회복할 것","체육·예술 교과 감축분을 다른 교과에서 조정할 것"]},
  {no:12,cat:"운영 학년",q:"2027학년도 3~6학년별로 학교자율시간을 반드시 편성하도록 준비하였는가?",phrases:["3~6학년 전 학년에 학교자율시간을 편성할 것","미편성 학년의 개설 계획을 수립해 제출할 것"]},
  {no:13,cat:"공동교육과정",q:"초등학교 공동교육과정 운영 학교(학년)의 공동 편성·운영에 대한 고민을 하고 있는가?",phrases:["공동교육과정 운영 여부를 확인하고 공동 편성 방안을 검토할 것"]},
- {no:14,cat:"지도교사 확보",q:"지도교사 확보 방안이 마련되어 있으며, 외부 협력강사 지원 비중이 20~30%를 넘지 않는가?",phrases:["지도교사 확보 방안을 구체화할 것","외부 협력강사 비중을 20~30% 이내로 조정할 것"]},
- {no:15,cat:"사용 교재",q:"교수·학습 자료 준비 및 학운위 심의 포함 여부, 활용 시기와 계획서 운영 학기가 일치하는가?",phrases:["교재 활용 시기를 계획서 운영 학기와 일치시킬 것","교수·학습 자료의 학운위 심의 여부를 명시할 것"]},
+ {no:14,cat:"지도교사 확보",q:"지도교사 확보 방안이 마련되어 있으며, 외부 협력강사 지원 비중이 20~30%를 넘지 않는가?",phrases:["지도교사 확보 방안(담임 운영, 교과전담 팀티칭, 동학년 병합 등 택 1)을 구체화할 것","외부 협력강사 비중을 20~30% 이내로 조정할 것"]},
+ {no:15,cat:"사용 교재",q:"교수·학습 자료 준비 및 학운위 심의 포함 여부, 활용 시기와 계획서 운영 학기가 일치하는가?",phrases:["교재 활용 계획(인정도서 활용 또는 교수·학습 자료 자체 제작)을 명시하고 활용 시기를 계획서 운영 학기와 일치시킬 것","교수·학습 자료의 학운위 심의 여부를 명시할 것"]},
  {no:16,cat:"교육의 중립성",q:"정치적·파당적·개인적 편견을 전파하거나 특정 종교교육 방편으로 이용될 내용을 포함하고 있지 않은가?",phrases:["교육의 중립성에 어긋날 수 있는 표현을 삭제·수정할 것"]},
  {no:17,cat:"지식재산권 존중",q:"타인의 저작물을 현저히 표절·모작한 내용은 없는가? (정보 관련 활동 시 특정 프로그램명 미포함)",phrases:["특정 상용 프로그램명을 일반 명칭으로 교체할 것","인용 자료의 출처와 저작권 확인 결과를 명시할 것"]}
 ];
@@ -1219,7 +1221,8 @@ let state={
 };
 CHECKS.forEach(c=>{state.checks[c.no]="ok";state.opinions[c.no]=""});
 let hoursFindings=[],docFindings=[],activeDoc=0,hoursReport=[],hoursMeta={source:"none",files:[],grades:[],blankGrades:[]};
-const autoReasons={}; // 연번 -> [사유]
+const autoReasons={}; // 연번 -> [수정 사유]
+const warnReasons={}; // 연번 -> [확인 필요 사유] (판정은 바꾸지 않음)
 
 /* ================= 탭 ================= */
 $$(".tab-btn").forEach(b=>b.addEventListener("click",()=>{
@@ -1239,7 +1242,7 @@ function syncHeaderFromState(){
  const ap=$("#appendixPaste");if(ap)ap.value=(state.appendix&&state.appendix.aiText)||"";
 }
 $("#schoolName").addEventListener("input",e=>state.school=e.target.value);
-$("#openType").addEventListener("change",e=>state.openType=e.target.value);
+$("#openType").addEventListener("change",e=>{state.openType=e.target.value;if(state.docs.length)runDocScan()});
 $("#consOrg").addEventListener("input",e=>{state.consOrg=e.target.value;syncSignatureUi()});
 $("#consPos").addEventListener("input",e=>{state.consPos=e.target.value;syncSignatureUi()});
 $("#consName").addEventListener("input",e=>{state.consName=e.target.value;syncSignatureUi()});
@@ -1315,9 +1318,9 @@ function evaluationSets(){
  return sets;
 }
 const REPORT_ITEMS=[
- {no:7,title:"교과(군)별 20% 시수 증감 범위",crit:"기준: 고시과목 시수와 학교자율시간1·2 시수를 직접 합산한 교과(군)별 편성시수가 기준시수의 20% 증감 범위 안에 있을 것(엑셀 합계 셀의 표기값은 판정에 사용하지 않음)"},
+ {no:7,title:"교과(군)별 20% 시수 증감 범위",crit:"기준: 연간 34주 기준으로 고시과목 시수와 학교자율시간1·2 시수를 직접 합산한 교과(군)별 편성시수가 기준시수의 20% 증감 범위 안에 있을 것(엑셀 합계 셀의 표기값은 판정에 사용하지 않음)"},
  {no:8,title:"특정 교과·창의적 체험활동 과다 감축 여부",crit:"기준: 감축이 특정 교과·창의적 체험활동에 쏠려 1주 분량(기준시수÷34)을 크게 초과하지 않을 것"},
- {no:9,title:"학기별 최소 시수(29/32시간) 및 한 학기 집중 편성 여부",crit:"기준: 3·4학년은 학기별 29시간 이상, 5·6학년은 학기별 32시간 이상을 한 학기에 집중 편성할 것(두 학기 분산 금지)"},
+ {no:9,title:"학기 단위 운영·학기별 1주 시수(29/32시간) 및 한 학기 집중 편성 여부",crit:"기준: 학기 단위로 운영하며 3·4학년은 학기별 1주 시수인 29시간 이상, 5·6학년은 32시간 이상을 한 학기에 집중 편성할 것(두 학기 분산 금지)"},
  {no:10,title:"단위 활동 최소 차시(10차시 이상) 및 학기당 개수(최대 2개)",crit:"기준: 한 활동·과목당 최소 10차시 이상, 한 학기당 최대 2개 이내로 개설할 것"},
  {no:11,title:"체육·예술(음악/미술) 기준시수(204/272시간) 준수 여부",crit:"기준: 체육 204시간, 음악/미술 272시간은 고시과목 시수와 해당 교과 학교자율시간을 합쳐도 기준시수 미만으로 감축할 수 없음(순증은 가능)"},
  {no:12,title:"2027학년도 3~6학년 학년별 편성 여부",crit:"기준: 2027학년도에는 3학년, 4학년, 5학년, 6학년 전 학년에 각각 1개 학기 이상 학교자율시간을 편성할 것(학년 시트의 학년군별 시수표 1차·2차년도 편성으로 전 학년 여부를 판정함)"}
@@ -1598,7 +1601,7 @@ function renderHoursReport(){
 }
 function findingCard(f,idx){
  const lv=f.level==="warn"?"warn":f.level==="ok"?"ok":"bad";
- const badge=f.level==="warn"?'<span class="badge warn">확인 필요</span>':f.level==="ok"?'<span class="badge ok">적정</span>':`<span class="badge bad">연번 ${f.no} 수정</span>`;
+ const badge=f.level==="warn"?`<span class="badge warn">${f.no?"연번 "+f.no+" ":""}확인 필요</span>`:f.level==="ok"?'<span class="badge ok">적정</span>':`<span class="badge bad">연번 ${f.no} 수정</span>`;
  const clickable=f.doc&&idx!==undefined;
  return `<div class="finding ${lv}${clickable?" clickable":""}"${clickable?` data-finding="${idx}" tabindex="0" role="button" title="누르면 원문의 해당 위치로 이동합니다"`:""}><h4>${badge}${esc(f.title)}${f.doc?` <span class="badge gray">${esc(f.doc)}</span>`:""}</h4>
  ${f.quote?`<p class="quote">${esc(f.quote)}</p>`:""}<p>${esc(f.detail)}</p>
@@ -2489,10 +2492,21 @@ function levelDescriptors(text){
  });
  return best;
 }
+/* 참고 자료 기준 반영 원칙: 2027 전남 지침(과목=새 성취기준 개발, 활동=기존
+   재구조화 가능하되 유사성 지양, 동일 학년도 동일 활동명 불가, 학기 단위 운영,
+   학기별 1주 시수)과 설계 프롬프트 기준(내용 영역 핵심 1개, 3범주 진술 형식,
+   영역별 성취기준 2~3개·2범주 결합·포괄 진술·과정·기능 동사·‘~한다’ 종결,
+   차시계획 최소 10차시·탐구 질문·비고 전략, 평가 7항목·NEIS 세특 구체화,
+   활동 계획서 지역 연계·유사 교과·교재·지도교사 확보)을 공식 17개 연번에
+   연결한다. 공식 체크리스트와 충돌할 수 있거나 추출·설계 판단이 불확실한
+   기준은 ‘수정’으로 단정하지 않고 level:"warn"(확인 필요)으로만 표시하며,
+   warn은 체크리스트 자동 판정을 바꾸지 않는다. */
 function runDocScan(){
  docFindings=[];
  const F=(no,title,detail,extra)=>docFindings.push(Object.assign({no,title,detail,level:"bad"},extra||{}));
  const activityNames={};
+ const stmtOwners={};
+ const isSubjectType=/과목/.test(state.openType||"");
  state.docs.forEach(doc=>{
   const text=doc.text,lines=text.split("\n").map(l=>l.trim()).filter(Boolean);
   const field=(labels)=>{
@@ -2504,9 +2518,10 @@ function runDocScan(){
     }return "";
   };
   const SUBJ10=["국어","사회","도덕","수학","과학","실과","체육","음악","미술","영어"];
-  const relRaw=field(["편성\s*교과","관련\s*교과"]);
+  const relRaw=field(["편성\\s*교과","관련\\s*교과"]);
   const relSubj=SUBJ10.find(x=>relRaw.startsWith(x))||(relRaw.includes("창의적")?"창의적 체험활동":"");
   const actName=field(["활동명","과목명"]);
+  const isPlanDoc=/활동\s*계획서|개설\s*필요성|지도교사\s*확보/.test(text);
   const subjChar=()=>{
     if(relSubj&&"국사도수과실체음미영".includes(relSubj[0]))return relSubj[0];
     const kw={"문학":"국","독서":"국","글쓰기":"국","마을":"사","지역":"사","세계":"사","역사":"사","환경":"과","생태":"과","과학":"과","건강":"체","체육":"체","음악":"음","미술":"미","영어":"영","수학":"수","정보":"실","실과":"실","도덕":"도"};
@@ -2547,34 +2562,75 @@ function runDocScan(){
   });
   ideaLines.forEach(l=>{
     const body=l.replace(/^.*핵심\s*아이디어\s*[:：]?\s*/,"").trim();
-    if(body.length>10&&!/(이다|한다|지닌다|된다|있다|없다)\.?$/.test(body))
+    if(body.length>10&&!/(이다|한다|된다|인다|는다|지닌다|있다|없다)\.?$/.test(body))
       F(4,"핵심아이디어 진술 형태 확인",`핵심아이디어는 보편적 원리를 드러내는 일반화된 진술(‘~이다 / ~한다 / ~지닌다’)로 제시하는 것이 원칙입니다. 종결 표현을 점검하십시오.`,{doc:doc.name,quote:l.slice(0,220),level:"warn"});
   });
-  /* 내용 체계 3범주 진술 형식 */
-  const PROC_VERBS=["탐색하기","추론하기","분석하기","비교하기","설계하기","표현하기","성찰하기","실천하기","조사하기","관찰하기","활용하기","소통하기","해결하기","구성하기"];
-  const VALUE_ENDS=["민감성","감수성","균형 있는 관점","실천 의지","유용성 인식","책임감","존중","협력","참여 의지","호기심","즐거움","태도","관심","인식","의지"];
-  lines.forEach(l=>{
-    if(/지식\s*·\s*이해/.test(l)&&/하기\s*$/.test(l.replace(/[.,]$/,"")))
-      F(4,"지식·이해 진술 형식",`지식·이해 범주는 명사형 개념·원리로 진술해야 합니다. ‘~하기’ 동사형 진술은 과정·기능 범주로 옮기십시오.`,{doc:doc.name,quote:l.slice(0,200),level:"warn"});
-    if(/과정\s*·\s*기능/.test(l)&&l.length>12&&!PROC_VERBS.some(v=>l.includes(v))&&!/하기/.test(l))
-      F(4,"과정·기능 진술 형식",`과정·기능 범주는 교과 표준 행동동사(탐색하기, 추론하기, 분석하기, 비교하기, 설계하기, 표현하기, 성찰하기, 실천하기 등)로 진술하십시오.`,{doc:doc.name,quote:l.slice(0,200),level:"warn"});
-    if(/가치\s*·\s*태도/.test(l)&&l.length>12&&!VALUE_ENDS.some(v=>l.includes(v)))
-      F(4,"가치·태도 진술 형식",`가치·태도 범주는 표준 명사형 어미(민감성, 감수성, 균형 있는 관점, 실천 의지, 유용성 인식, 책임감 등)로 진술하십시오.`,{doc:doc.name,quote:l.slice(0,200),level:"warn"});
-  });
-  const areaCount=(text.match(/영역\s*[0-9①②③④⑤]/g)||[]).length;
-  const ideaAreas=new Set([...text.matchAll(/영역\s*(\d{2})[-–]/g)].map(m=>m[1]));
+  /* 내용 체계 3범주 진술 형식 — 표 셀이 줄 단위로 쪼개져 추출될 수 있어
+     범주 표제가 있는 줄과 뒤따르는 최대 2줄을 함께 보고, 불확실하면 확인 필요로만 표시한다 */
+  const PROC_STEMS=["탐색","추론","분석","비교","분류","설계","표현","성찰","실천","조사","관찰","활용","소통","해결","구성","탐구","예측","해석","적용","점검","수정","공유","질문","수집","정리","기록","측정","실험","검증","판단","계획","실행","제작","창작","감상","발표","토론","토의","협력","참여"];
+  const VALUE_ENDS=["민감성","감수성","균형 있는 관점","실천 의지","유용성 인식","책임감","존중","협력","참여 의지","호기심","즐거움","태도","관심","인식","의지","배려","공감","자신감","주도성","책임","소중함","가치"];
+  const isCurrDoc=!!(ideaLines.length||stdCodes.length||oldCodes.length||/내용\s*체계/.test(text));
+  const catSample=(re)=>{
+    const idx=lines.findIndex(l=>re.test(l));
+    if(idx<0)return null;
+    /* 표 머리행에 3범주가 한 줄로 모인 경우 진술 형식을 추정하지 않는다 */
+    const labelCount=[/지식\s*[·ㆍ]?\s*이해/,/과정\s*[·ㆍ]?\s*기능/,/가치\s*[·ㆍ]?\s*태도/]
+      .filter(r=>r.test(lines[idx])).length;
+    if(labelCount>=2)return "";
+    let sample=lines[idx].replace(re," ").replace(/^[:：|\s]+/,"");
+    if(sample.includes("|"))sample=sample.split("|")[0];
+    for(let k=idx+1;k<Math.min(lines.length,idx+3);k++){
+      if(/지식\s*[·ㆍ]?\s*이해|과정\s*[·ㆍ]?\s*기능|가치\s*[·ㆍ]?\s*태도|핵심\s*아이디어|성취기준/.test(lines[k]))break;
+      if(findRawCodes(lines[k]).length)break;
+      sample+=" "+lines[k];
+    }
+    return sample.trim();
+  };
+  const knowSample=catSample(/지식\s*[·ㆍ]?\s*이해/);
+  const procSample=catSample(/과정\s*[·ㆍ]?\s*기능/);
+  const valueSample=catSample(/가치\s*[·ㆍ]?\s*태도/);
+  if(isCurrDoc){
+    const missingCats=[["지식·이해",knowSample],["과정·기능",procSample],["가치·태도",valueSample]]
+      .filter(([,v])=>v===null).map(([n])=>n);
+    if(missingCats.length)
+      F(4,"내용 체계 3범주 확인 필요",`내용 체계에서 ‘${missingCats.join(", ")}’ 범주 표제를 찾지 못했습니다. 지식·이해, 과정·기능, 가치·태도 3범주를 모두 포함했는지 원문에서 확인하십시오.`,{doc:doc.name,level:"warn"});
+    if(!ideaLines.length)
+      F(4,"핵심아이디어 확인 필요",`교육과정 문서에서 핵심아이디어 진술을 찾지 못했습니다. 내용 영역마다 핵심아이디어(일반화된 내용) 1개를 제시했는지 확인하십시오.`,{doc:doc.name,level:"warn"});
+  }
+  if(knowSample&&knowSample.length>4&&/하기/.test(knowSample))
+    F(4,"지식·이해 진술 형식 확인",`지식·이해 범주는 명사형 개념·원리로 진술하는 것이 원칙입니다. 아래 진술의 ‘~하기’ 동사형 표현이 과정·기능 범주와 섞이지 않았는지 확인하십시오.`,{doc:doc.name,quote:("지식·이해 "+knowSample).slice(0,200),level:"warn"});
+  if(procSample&&procSample.length>4&&!/하기/.test(procSample)&&!PROC_STEMS.some(v=>procSample.includes(v)))
+    F(4,"과정·기능 진술 형식 확인",`과정·기능 범주는 외현적 행동동사(탐색하기, 조사하기, 분석하기, 비교하기, 설계하기, 표현하기, 성찰하기, 실천하기 등)로 진술하십시오. 아래 진술에서 행동동사가 확인되지 않습니다.`,{doc:doc.name,quote:("과정·기능 "+procSample).slice(0,200),level:"warn"});
+  if(valueSample&&valueSample.length>4&&!VALUE_ENDS.some(v=>valueSample.includes(v)))
+    F(4,"가치·태도 진술 형식 확인",`가치·태도 범주는 명사형 어미(민감성, 감수성, 균형 있는 관점, 실천 의지, 유용성 인식, 책임감 등)로 진술하십시오. 아래 진술에서 명사형 가치·태도 표현이 확인되지 않습니다.`,{doc:doc.name,quote:("가치·태도 "+valueSample).slice(0,200),level:"warn"});
   const codeAreas=new Set(stdCodes.concat(oldCodes.map(p=>p.norm)).map(c=>(c.match(/(\d{2})-\d{2}\]/)||[])[1]).filter(Boolean));
   if(codeAreas.size&&ideaLines.length&&ideaLines.length<codeAreas.size)
     F(4,"내용 영역 수와 핵심아이디어 수 불일치",`성취기준 영역은 ${codeAreas.size}개(${[...codeAreas].join(", ")})인데 핵심아이디어는 ${ideaLines.length}개만 제시되어 있습니다. 영역별로 핵심아이디어 1개씩 1:1로 대응시키십시오.`,{doc:doc.name});
+  /* 설계 참고 기준: 내용 영역은 핵심 1개 영역으로 제시해 문서 개발 부담을 줄인다.
+     공식 체크리스트는 영역별 핵심아이디어 1개를 전제로 하므로, 영역이 여럿이어도
+     ‘수정’으로 단정하지 않고 핵심 1개로 좁힐 수 있는지 확인 필요로만 표시한다. */
+  if(codeAreas.size>=2)
+    F(4,"내용 영역 핵심 1개 기준 확인",`성취기준 코드상 내용 영역이 ${codeAreas.size}개(${[...codeAreas].join(", ")})로 확인됩니다. 설계 참고 기준은 내용을 가장 잘 드러내는 핵심 1개 영역으로 제시하는 것이므로, 영역을 1개로 좁히거나 영역별 핵심아이디어 1개·성취기준 2~3개가 유지되는지 확인하십시오.`,{doc:doc.name,level:"warn"});
+  /* 영역별 성취기준 2~3개 기준 — 일부만 탑재된 문서일 수 있어 확인 필요로 표시한다 */
+  const developedCodes=[...new Set(stdCodes.concat(oldCodes.map(p=>p.norm)))];
+  if(developedCodes.length>=2){
+    const perArea={};
+    developedCodes.forEach(c=>{const a=(c.match(/(\d{2})-\d{2}\]/)||[])[1];if(a)perArea[a]=(perArea[a]||0)+1});
+    const offAreas=Object.entries(perArea).filter(([,n])=>n<2||n>3);
+    if(offAreas.length)
+      F(4,"영역별 성취기준 개수 확인",`영역별 성취기준은 2~3개로 개발하는 것이 설계 참고 기준입니다. ${offAreas.map(([a,n])=>`영역 ${a}는 ${n}개`).join(", ")}로 확인되니, 누락·과다 개발인지 탑재 범위가 일부인지 확인하십시오.`,{doc:doc.name,level:"warn"});
+  }
+  if(isSubjectType&&/기존\s*성취기준\s*재구조화/.test(text))
+    F(4,"과목 개설 시 새 성취기준 개발 원칙 확인",`개설 유형이 과목으로 선택되어 있습니다. 과목은 기존 성취기준 재구조화가 아니라 새 성취기준 개발이 원칙이므로, 재구조화 표현이 남아 있지 않은지 확인하십시오.`,{doc:doc.name,level:"warn"});
   /* 3) 성취기준 진술 */
   const stmtLines=lines.filter(l=>findRawCodes(l).length||/성취기준/.test(l)&&l.length>25);
   lines.forEach(l=>{
     const firstCode=findRawCodes(l)[0];
     if(firstCode&&parseCode(firstCode).kind==="nat")return; /* 국가교육과정 인용은 종결어미 점검 제외 */
-    if(/할 수 있다|태도를 지닌다/.test(l)&&/\[[^\]]+\d{2}-\d{2}\]/.test(l))
-      F(4,"성취기준 종결어미 미통일",`성취기준 종결어미는 ‘~한다’로 통일해야 합니다. ‘~할 수 있다’·‘~태도를 지닌다’ 표현을 ‘~한다’ 형태로 고치십시오.`,{doc:doc.name,quote:l.slice(0,220)});
+    if(/수 있다|태도를 지닌다/.test(l)&&/\[[^\]]+\d{2}-\d{2}\]/.test(l))
+      F(4,"성취기준 종결어미 미통일",`성취기준 종결어미는 ‘~한다’로 통일해야 합니다. ‘~수 있다’·‘~태도를 지닌다’ 표현을 ‘~한다’ 형태로 고치십시오.`,{doc:doc.name,quote:l.slice(0,220)});
   });
-  const catWords={know:["이해","알","설명","파악","인식"],proc:["탐구","조사","분석","표현","실천","활용","비교","관찰"],value:["태도","존중","소중","즐기","참여","협력","책임"]};
+  const catWords={know:["이해","알","설명","파악","인식","개념","원리","특징","관계","의미","중요성","역할","구조","변화","영향"],proc:PROC_STEMS,value:["태도","존중","소중","즐기","참여","협력","책임","배려","공감","호기심","관심","의지","감수성","민감성","자신감","주도"]};
   lines.filter(l=>/^\[[^\]]+\d{2}-\d{2}\]/.test(l)).forEach(l=>{
     const headCode=findRawCodes(l)[0];
     if(headCode&&parseCode(headCode).kind==="nat")return; /* 국가교육과정 인용 줄은 개발 성취기준 점검이 아님 */
@@ -2582,8 +2638,6 @@ function runDocScan(){
       F(4,"성취기준에 지엽적 산출물 열거",`성취기준에 ‘${w}’ 같은 지엽적 산출물·활동이 열거되어 있습니다. 성취기준은 범주 결합 진술로 간결화하고 산출물은 교수·학습 내용으로 내리십시오.`,{doc:doc.name,quote:l.slice(0,220),level:"warn"})});
     if(doc.grade&&doc.grade<=4&&/(분수의 나눗셈|비례식|원의 넓이|소수의 곱셈|각기둥|입체도형의 겉넓이)/.test(l))
       F(4,"선행학습 유발 진술 의심",`상위 학년군 수준의 내용이 포함되어 있어 공교육정상화법상 선행학습을 유발할 수 있습니다. 기존 성취기준 재구조화(내용 요소 변경, 사례 구체화, 수준 하향 변경)는 허용되나 수준을 높여 제시하지 마십시오.`,{doc:doc.name,quote:l.slice(0,220)});
-    const cats=Object.values(catWords).filter(ws=>ws.some(w=>l.includes(w))).length;
-    if(cats<2)F(4,"성취기준 범주 결합 부족",`성취기준은 지식·이해, 과정·기능, 가치·태도 중 2개 이상 범주를 결합해 진술해야 합니다. 아래 진술은 한 범주에 치우쳐 있어 보완이 필요합니다.`,{doc:doc.name,quote:l.slice(0,220),level:"warn"});
     /* 성취기준 장문화: 90자 초과 또는 연결어미 과다 */
     const stmtBody=l.replace(/^\[[^\]]+\]\s*/,"");
     const stmtLen=stmtBody.replace(/\s/g,"").length;
@@ -2592,9 +2646,32 @@ function runDocScan(){
       F(4,"성취기준 장문화 의심",`성취기준이 공백 제외 ${stmtLen}자${connectives?`, 연결어미 ${connectives}회`:""}로 길게 진술되어 있습니다. 성취기준은 범주 결합을 유지하되 한 문장으로 간결화하고, 세부 내용·활동은 교수·학습 내용으로 내리십시오.`,
         {doc:doc.name,quote:l.slice(0,220),level:"warn"});
   });
+  /* 성취기준 진술 기준: 2범주 이상 결합, 과정·기능 동사 활용, ‘~한다’ 종결,
+     지나치게 구체적·지엽적이지 않은 포괄적 진술. 어휘 기반 추정이라 모두 확인 필요로 표시한다. */
+  const schoolStmts=extractSchoolStatements(lines);
+  schoolStmts.forEach(st=>{
+    const quote=(st.code+" "+st.text).slice(0,220);
+    const cats=Object.values(catWords).filter(ws=>ws.some(w=>st.text.includes(w))).length;
+    if(cats<2)
+      F(4,"성취기준 범주 결합 확인",`성취기준은 내용 체계표의 지식·이해, 과정·기능, 가치·태도 중 2개 이상 범주를 결합해 진술하는 것이 원칙입니다. 아래 진술은 한 범주에 치우친 것으로 보이니 결합 여부를 확인하십시오.`,{doc:doc.name,quote,level:"warn"});
+    if(!PROC_STEMS.some(v=>st.text.includes(v)))
+      F(4,"성취기준 과정·기능 동사 확인",`성취기준 서술어는 내용 체계표 과정·기능 범주의 외현적 행동동사를 활용하는 것이 원칙입니다. 아래 진술에서 과정·기능 동사가 확인되지 않으니 점검하십시오.`,{doc:doc.name,quote,level:"warn"});
+    const ending=st.text.trim().replace(/\.$/,"");
+    if(!/수 있다$|태도를 지닌다$/.test(ending)&&!/(한다|된다|인다)$/.test(ending))
+      F(4,"성취기준 종결어미 확인",`성취기준은 ‘할 수 있다’보다 ‘~한다’ 종결어미를 사용하는 것이 원칙입니다. 아래 진술의 종결 표현을 ‘~한다’ 형태로 통일할 수 있는지 확인하십시오.`,{doc:doc.name,quote,level:"warn"});
+    if(/\d+\s*(가지|종류|회 이상|개 이상)/.test(st.text))
+      F(4,"성취기준 포괄적 진술 확인",`성취기준은 교사의 유연한 수업 재량권을 위해 지나치게 구체적이거나 지엽적인 행동 단위 진술을 피하고 포괄적으로 진술하는 것이 원칙입니다. 아래 진술의 수치·개수 한정이 필요한지 확인하십시오.`,{doc:doc.name,quote,level:"warn"});
+    const stmtKey=st.text.replace(/\s/g,"");
+    if(stmtOwners[stmtKey]&&stmtOwners[stmtKey]!==doc.name)
+      F(4,"문서 간 동일 성취기준 문장 확인",`아래 성취기준 문장이 ‘${stmtOwners[stmtKey]}’ 문서와 동일합니다. 학년·활동이 다르면 내용 요소와 성취기준의 심화도로 위계가 드러나게 차별화했는지 확인하십시오.`,{doc:doc.name,quote,level:"warn"});
+    else stmtOwners[stmtKey]=doc.name;
+  });
   /* 국가교육과정 중복: 코드가 아니라 문장 유사도로 판정한다(NAT_RAW 주석 참조).
-     학교 코드는 국가 코드와 원래 다르므로, 문장이 얼마나 닮았는지만 본다. */
-  extractSchoolStatements(lines).forEach(st=>{
+     학교 코드는 국가 코드와 원래 다르므로, 문장이 얼마나 닮았는지만 본다.
+     과목은 새 성취기준 개발이 원칙이라 65% 이상을 중복 의심으로 보고, 활동은
+     기존 성취기준 재구조화가 가능하되 유사성을 지양하므로 65~84%는 재구조화
+     근거 확인 필요로, 85% 이상만 중복 의심으로 본다. */
+  schoolStmts.forEach(st=>{
     const m=bestNatMatch(st.text);
     if(!m||m.score<0.45||m.shared.length<2)return;
     const pct=Math.round(m.score*100);
@@ -2602,10 +2679,14 @@ function runDocScan(){
     const where=`${m.nat.band} ${m.nat.subj} ${m.nat.code}`;
     const vs=[`${st.code} ${st.text}`,`${m.nat.code} ${m.nat.text}`];
     const vsHeads=["학교 성취기준",`가장 유사한 국가교육과정 성취기준 · 문장 유사도 ${pct}%`];
-    if(m.score>=0.65)
+    if(m.score>=0.85||(isSubjectType&&m.score>=0.65))
       F(4,`기존 국가교육과정 성취기준과 중복 의심 (문장 유사도 ${pct}%)`,
-        `학교 성취기준 ${st.code}의 문장이 ${where}와 ${pct}% 유사합니다(공통 핵심 표현: ${sharedTxt}). 코드만 바꾼 채 기존 성취기준을 옮긴 것으로 보이므로, 학교 특색·지역 맥락과 심화 수준이 드러나게 차별화해 재진술하십시오.`,
+        `학교 성취기준 ${st.code}의 문장이 ${where}와 ${pct}% 유사합니다(공통 핵심 표현: ${sharedTxt}). ${isSubjectType?"과목은 새 성취기준 개발이 원칙이므로 코드만 바꾼 채 기존 성취기준을 옮긴 것으로 보입니다.":"활동도 기존 성취기준과의 유사성은 지양해야 하며, 이 정도 유사도는 재구조화로 보기 어렵습니다."} 학교 특색·지역 맥락과 심화 수준이 드러나게 차별화해 재진술하십시오.`,
         {doc:doc.name,vs,vsHeads});
+    else if(m.score>=0.65)
+      F(4,`활동 성취기준 재구조화 유사성 확인 (문장 유사도 ${pct}%)`,
+        `학교 성취기준 ${st.code}의 문장이 ${where}와 ${pct}% 유사합니다(공통 핵심 표현: ${sharedTxt}). 활동은 기존 성취기준 재구조화가 가능하지만 유사성은 지양해야 하므로, 내용 요소 변경·사례 구체화·수준 조정 등 재구조화 근거와 학교 특색이 드러나는지 확인하십시오.`,
+        {doc:doc.name,vs,vsHeads,level:"warn"});
     else
       F(4,`기존 국가교육과정 성취기준과 문장 유사 (유사도 ${pct}%, 확인 필요)`,
         `학교 성취기준 ${st.code}의 문장이 ${where}와 ${pct}% 유사합니다(공통 핵심 표현: ${sharedTxt}). 유사도만으로 중복을 단정하지 않으니 두 문장을 대조해, 기존 성취기준의 재진술인지 학교 특색이 드러나는 차별화된 진술인지 확인하십시오.`,
@@ -2633,24 +2714,54 @@ function runDocScan(){
   }else if(developed.length||/성취기준/.test(text)){
     F(3,"평가계획 구간 확인 필요",`문서에서 평가계획·성취수준·평가 요소 등 평가계획 표제를 찾지 못해 미평가 성취기준 여부를 단정하지 않았습니다. 변경된 평가 서식(단원명·평가 영역·평가 요소·시기·평가 방법·성취기준·3단계 성취수준 7개 열)으로 평가계획이 포함되어 있는지 원문에서 직접 확인하십시오.`,{doc:doc.name,level:"warn"});
   }
-  /* 차시별 지도계획 총 차시 정합성 */
+  /* 차시별 지도계획: 총 차시 정합성, 최소 10차시, 학습주제 탐구 질문,
+     비고의 교수·학습 방법·학생 주도 탐구 전략. 표 추출이 불완전할 수 있어
+     총 차시 불일치와 최소 차시 미달 외에는 확인 필요로 표시한다. */
   const planIdx=text.search(/차시별\s*(지도)?계획|단원\s*지도\s*계획/);
+  const opM=text.match(/운영\s*시수\s*[:：]?\s*(\d{1,3})(?!\s*(?:학기|학년|주))/)||text.match(/(\d{2})\s*차시\s*(운영|편성)/);
+  const opHoursRaw=opM?+opM[1]:0;
   if(planIdx>=0){
     const planText=text.slice(planIdx,evalIdx>planIdx?evalIdx:undefined);
     const ranges=[...planText.matchAll(/(\d{1,2})\s*[~\-]\s*(\d{1,2})\s*차시/g)].map(m=>+m[2]);
     const singles=[...planText.matchAll(/(?:^|\n)\s*(\d{1,2})\s*차시/g)].map(m=>+m[1]);
     const totalPlan=Math.max(0,...ranges,...singles);
-    const opM=text.match(/운영\s*시수\s*[:：]?\s*(\d{1,3})/)||text.match(/(\d{2})\s*차시\s*(운영|편성)/);
-    const opHours=opM?+opM[1]:(doc.grade?(doc.grade<=4?29:32):0);
+    const opHours=opHoursRaw||(doc.grade?(doc.grade<=4?29:32):0);
     if(totalPlan>0&&opHours>0&&totalPlan!==opHours)
       F(3,"차시별 지도계획 총 차시 불일치",`차시별 지도계획의 총 차시는 ${totalPlan}차시로 확인되나 활동 운영 시수는 ${opHours}차시입니다. 단원명·성취기준·차시·학습주제·학습 내용·비고 항목을 포함해 총 차시를 운영 시수와 일치시키십시오.`,{doc:doc.name});
+    if(opHoursRaw>0&&opHoursRaw<10)
+      F(10,"단위 활동 최소 10차시 미달",`운영 시수가 ${opHoursRaw}차시로 확인되어 단위 활동·과목 최소 운영 시수인 10차시에 미달합니다. 10차시 이상으로 확대하거나 다른 활동과 통합하십시오.`,{doc:doc.name});
+    const planCompact=planText.replace(/\s/g,"");
+    const planHeads=["단원명","성취기준","차시","학습주제","학습내용","비고"];
+    const planMissing=planHeads.filter(h=>!planCompact.includes(h));
+    if(planMissing.length>=2)
+      F(3,"차시별 지도계획 항목 확인",`차시별 단원 지도계획에서 ‘${planMissing.join(", ")}’ 항목이 확인되지 않습니다. 단원명·성취기준·차시·학습주제·학습 내용·비고를 포함했는지 원문에서 확인하십시오.`,{doc:doc.name,level:"warn"});
+    if(/학습\s*주제/.test(planText)&&!/\?|무엇|어떻게|왜\s|어떤|어디|언제|누구|얼마나/.test(planText))
+      F(4,"학습주제 탐구 질문 확인",`차시별 지도계획의 학습주제는 탐구 질문으로 제시하는 것이 설계 참고 기준입니다. 학습주제가 질문 형태로 진술되어 있는지 확인하십시오.`,{doc:doc.name,level:"warn"});
+    const hasMethod=/토의|토론|탐구|조사|프로젝트|협력학습|발표|실험|관찰|인터뷰|현장|모둠|짝\s*활동|질문|성찰|피드백|포트폴리오/.test(planText);
+    const hasAgency=/학생\s*주도|주도적|스스로|선택|질문을\s*만들|탐구\s*질문|모둠|협력/.test(planText);
+    if(!/비고/.test(planText)||!hasMethod||!hasAgency)
+      F(4,"비고 교수·학습 방법·학생 주도 전략 확인",`차시별 지도계획 비고란에는 다양한 교수·학습 방법과 학생 주도적 탐구 전략을 구체적으로 명시하는 것이 설계 참고 기준입니다. ${!/비고/.test(planText)?"비고 항목이 확인되지 않습니다.":!hasMethod?"교수·학습 방법 표현이 확인되지 않습니다.":"학생 주도 탐구 전략 표현이 확인되지 않습니다."} 원문에서 확인하십시오.`,{doc:doc.name,level:"warn"});
+  }else if(isCurrDoc){
+    F(3,"차시별 지도계획 확인 필요",`교육과정 문서에서 차시별 단원 지도계획 표제를 찾지 못했습니다. 최소 10차시 이상의 지도계획(단원명·성취기준·차시·학습주제·학습 내용·비고)이 포함되어 있는지 확인하십시오.`,{doc:doc.name,level:"warn"});
+  }
+  /* 학기 단위 운영·학기별 1주 시수: 단위 활동 시수만으로는 학기 총합을
+     확정할 수 없어 확인 필요로 표시한다(시수표 판정은 연번 9에서 확정). */
+  if(/운영\s*(학기|기간)[^\n]{0,24}(연중|전\s*학기|1\s*학기[^\n]{0,12}2\s*학기)/.test(text))
+    F(9,"학기 단위 운영 확인",`학교자율시간은 학기 단위로 운영하는 것이 원칙입니다. 운영 학기·기간 표기가 연중 또는 두 학기에 걸쳐 있지 않은지 확인하십시오.`,{doc:doc.name,level:"warn"});
+  if(opHoursRaw>=10&&doc.grade){
+    const semMin=doc.grade<=4?29:32;
+    if(opHoursRaw<semMin)
+      F(9,"학기별 1주 시수 확보 확인",`이 문서의 운영 시수는 ${opHoursRaw}차시로, ${doc.grade}학년 학기별 1주 시수인 ${semMin}시간에 단위 활동만으로는 미달합니다. 같은 학기에 개설되는 다른 활동과 합쳐 학기별 최소 시수를 확보하는지 시수표로 확인하십시오.`,{doc:doc.name,level:"warn"});
   }
   if(evalIdx>=0){
     const evalText2=text.slice(evalIdx);
-    const contentAreas=new Set([...text.slice(0,evalIdx).matchAll(/영역\s*[:：]?\s*([가-힣][가-힣\s]{1,12})/g)].map(m=>m[1].trim()));
-    const evalAreas=new Set([...evalText2.matchAll(/평가\s*영역\s*[:：]?\s*([가-힣][가-힣\s]{1,12})/g)].map(m=>m[1].trim()));
-    const stray=[...evalAreas].filter(a=>contentAreas.size&&![...contentAreas].some(c=>c.includes(a)||a.includes(c)));
-    if(stray.length)F(3,"평가 영역과 내용 영역 불일치",`평가 영역 ‘${stray.join(", ")}’이(가) 내용 영역과 일치하지 않습니다. 평가 영역은 내용 영역과 동일하게 설정하십시오.`,{doc:doc.name,level:"warn"});
+    const contentAreaNames=[...new Set(lines.map(l=>{
+      const m=l.match(/^(?:내용\s*)?영역\s*[:：]\s*([^|]{2,24})$/);
+      return m?m[1].trim().replace(/\s+/g," "):"";
+    }).filter(Boolean))];
+    if(contentAreaNames.length&&/평가\s*영역/.test(evalText2)
+       &&!contentAreaNames.some(n=>evalText2.replace(/\s+/g," ").includes(n)))
+      F(3,"평가 영역과 내용 영역 일치 확인",`평가 영역은 내용 체계표의 내용 영역(‘${contentAreaNames.join(", ")}’)과 동일하게 설정하는 것이 원칙입니다. 평가계획 구간에서 내용 영역명이 확인되지 않으니 일치 여부를 확인하십시오.`,{doc:doc.name,level:"warn"});
     const lv=levelDescriptors(evalText2);
     if(lv.found.length<3){
       const hasHeader=/(상\s*\/\s*중\s*\/\s*하|A\s*\/\s*B\s*\/\s*C|성취수준)/.test(evalText2);
@@ -2660,9 +2771,15 @@ function runDocScan(){
           :`평가계획에 3단계 성취수준(상/중/하 또는 A/B/C)이 제시되어 있지 않습니다. 각 수준마다 도달 정도를 서술해 제시하십시오.`,
         {doc:doc.name,search:"성취수준"});
     }
+    const evalGaps=[];
+    if(!/세부능력|특기사항|세특|나이스|NEIS/i.test(evalText2))evalGaps.push("NEIS 세부능력 및 특기사항 기재 연계");
+    if(!/관찰|산출물|발표|포트폴리오|자기평가|동료평가|수행평가|체크리스트|면담|기록|작품|보고서|서술형|논술형/.test(evalText2))evalGaps.push("구체적인 평가 요소·방법");
+    if(!/학기|\d+\s*월|\d+\s*차시|단원\s*종료|수시|상시/.test(evalText2))evalGaps.push("구체적인 평가 시기");
+    if(evalGaps.length)
+      F(3,"평가계획 구체화 확인",`평가계획은 단원명·평가 영역·평가 요소·시기·평가 방법·성취기준·3단계 성취수준 7항목을 갖추고, 평가 요소와 방법을 NEIS 세부능력 및 특기사항에 기재할 수 있게 구체화하는 것이 설계 참고 기준입니다. 평가계획 구간에서 ‘${evalGaps.join(", ")}’이(가) 확인되지 않으니 원문에서 확인하십시오.`,{doc:doc.name,level:"warn",search:"평가"});
   }
   /* 서식 1 필수 항목 스캔 (계획서로 보이는 문서만) */
-  if(/활동\s*계획서|개설\s*필요성|지도교사\s*확보/.test(text)){
+  if(isPlanDoc){
     const required=[
       ["활동명",/활동명|과목명/],["편성 교과(군)",/(편성|관련)\s*교과/],
       ["지도 대상·학기",/지도\s*대상|운영\s*학기|대상\s*학년/],["운영 시수",/운영\s*시수|편성\s*시수/],
@@ -2675,14 +2792,22 @@ function runDocScan(){
     ];
     const miss=required.filter(([,re])=>!re.test(text)).map(([n])=>n);
     if(miss.length)F(3,"활동 계획서[서식 1] 필수 항목 누락",`계획서에 다음 필수 항목이 확인되지 않습니다: ${miss.join(", ")}. 지침의 [활동 계획서] 서식 항목을 온전히 포함하십시오.`,{doc:doc.name});
-    if(!/붙임\s*2/.test(text))F(3,"붙임 2 누락 확인",`계획서 하단 ‘붙임 2’ 표기가 확인되지 않습니다. 붙임 1·2를 모두 명시하십시오.`,{doc:doc.name,level:"warn"});
+    if(!/붙임\s*2|붙임\s*1[^\n]{0,90}\b2\s*\./.test(text))F(3,"붙임 2 누락 확인",`계획서 하단 ‘붙임 2’ 표기가 확인되지 않습니다. 붙임 1·2를 모두 명시하십시오.`,{doc:doc.name,level:"warn"});
+    if(!/지역|마을|고장|장흥|전남|전라남도|지역사회|학교\s*특색/.test(text))
+      F(2,"지역 연계 특색 확인",`활동 계획서의 개설 필요성·목표·내용은 지역 연계 특색을 중심으로 작성하는 것이 설계 참고 기준입니다. 지역 자원·기관·마을 맥락과의 연계가 드러나는지 확인하십시오.`,{doc:doc.name,level:"warn"});
+    if(relRaw&&!relSubj&&relRaw.replace(/\s/g,"").length<=10)
+      F(6,"유사 교과 지정 확인",`편성 교과 표기 ‘${relRaw.slice(0,30)}’이(가) 국어·사회·도덕·수학·과학·실과·체육·음악·미술·영어 중 하나로 확인되지 않습니다. 활동과 가장 유사한 교과를 명시했는지 확인하십시오.`,{doc:doc.name,level:"warn"});
+    if(/지도교사/.test(text)&&!/담임|교과전담|전담교사|팀티칭|동학년|병합|협력강사|외부\s*강사|담당교사/.test(text))
+      F(14,"지도교사 확보방안 구체화 확인",`지도교사 확보방안은 담임교사 운영, 교과전담교사 팀티칭, 동학년 병합 등 구체적인 방식으로 명시하는 것이 설계 참고 기준입니다. 확보 방식이 구체화되어 있는지 확인하십시오.`,{doc:doc.name,level:"warn"});
+    if(/교재/.test(text)&&!/인정도서|자체\s*제작|교수·학습\s*자료|교수학습자료|기개발|개발\s*도서|기존\s*도서/.test(text))
+      F(15,"교재 활용 계획 구체화 확인",`교재 활용 계획은 인정도서 활용 또는 교수·학습 자료 자체 제작 중 어느 방식인지 명시하는 것이 설계 참고 기준입니다. 활용 방식이 구체화되어 있는지 확인하십시오.`,{doc:doc.name,level:"warn"});
   }
   if(/헌법\s*이념\s*위배|특정\s*이념\s*주입/.test(text))
     F(16,"헌법 이념·교육 중립성 점검 필요",`헌법 이념에 위배되거나 특정 이념을 주입할 소지가 있는 표현이 포함되어 있습니다. 교육의 중립성 관점에서 점검하십시오.`,{doc:doc.name});
   /* 5) 계획서·운영 여건 */
-  if(actName){const nm=actName;
-    if(activityNames[nm])F(5,"교내 활동명 중복",`활동명 ‘${nm}’이(가) ‘${activityNames[nm]}’ 문서와 중복됩니다. 같은 학년도 안에서 활동명은 중복될 수 없으므로 학년 숫자를 붙여 구분하십시오(예: ‘${nm}3’, ‘${nm}4’).`,{doc:doc.name});
-    else activityNames[nm]=doc.name;
+  if(actName){const nm=actName,nmKey=nm.replace(/\s/g,"");
+    if(activityNames[nmKey])F(5,"교내 활동명 중복",`활동명 ‘${nm}’이(가) ‘${activityNames[nmKey]}’ 문서와 중복됩니다. 동일 학년도 안에서 같은 활동명은 사용할 수 없으므로 학년 숫자를 붙여 구분하십시오(예: ‘${nm}3’, ‘${nm}4’).`,{doc:doc.name});
+    else activityNames[nmKey]=doc.name;
   }
   if(relSubj==="창의적 체험활동"||/(편성|관련)\s*교과\s*(\(군\))?\s*[:：]?\s*창의적\s*체험활동/.test(text))
     F(6,"관련 교과를 창의적 체험활동으로 지정",`학교자율시간은 창의적 체험활동으로 편성할 수 없습니다. 관련 교과(군)를 지정해 편성하십시오.`,{doc:doc.name});
@@ -2714,8 +2839,8 @@ function runDocScan(){
 }
 function renderDocFindings(){
  const box=$("#docFindings");
- if(!state.docs.length){box.innerHTML='<div class="empty">파일을 탑재하고 점검을 시작하면 코드 체계·중복·평가 정합성 진단 카드가 여기에 표시됩니다.</div>';return}
- if(!docFindings.length){box.innerHTML='<div class="finding ok"><h4><span class="badge ok">적정</span>자동 진단 지적 없음</h4><p>코드 체계, 핵심아이디어, 종결어미, 국가교육과정 성취기준 문장 유사도, 평가계획 정합성에서 적출된 사항이 없습니다. 최종 판정은 원문 대조 후 확정하십시오.</p></div>';return}
+ if(!state.docs.length){box.innerHTML='<div class="empty">파일을 탑재하고 점검을 시작하면 코드 체계·문장 유사도·내용 체계·차시계획·평가 정합성 진단 카드가 여기에 표시됩니다.</div>';return}
+ if(!docFindings.length){box.innerHTML='<div class="finding ok"><h4><span class="badge ok">적정</span>자동 진단 지적 없음</h4><p>코드 체계, 핵심아이디어, 3범주 진술 형식, 성취기준 문장 유사도, 차시별 지도계획, 평가계획 정합성에서 적출된 사항이 없습니다. 최종 판정은 원문 대조 후 확정하십시오.</p></div>';return}
  box.innerHTML=docFindings.map((f,i)=>findingCard(f,i)).join("");
  box.querySelectorAll("[data-finding]").forEach(card=>{
    const go=()=>jumpToFinding(docFindings[+card.dataset.finding]);
@@ -2729,12 +2854,16 @@ function renderDocFindings(){
 /* ================= 체크리스트 ================= */
 function collectAutoReasons(){
  for(const k in autoReasons)delete autoReasons[k];
- /* 시수 리포트 문장은 3단계·4단계에 그대로 반영하고, 문서 진단만 제목을 붙인다 */
- hoursFindings.filter(f=>f.level!=="warn"&&f.no).forEach(f=>{
-   (autoReasons[f.no]=autoReasons[f.no]||[]).push(f.detail);
+ for(const k in warnReasons)delete warnReasons[k];
+ /* 시수 리포트 문장은 3단계·4단계에 그대로 반영하고, 문서 진단만 제목을 붙인다.
+    확인 필요(warn) 사유는 3단계에 참고로만 표시하고 자동 판정은 바꾸지 않는다. */
+ hoursFindings.filter(f=>f.no).forEach(f=>{
+   const box=f.level==="warn"?warnReasons:autoReasons;
+   (box[f.no]=box[f.no]||[]).push(f.detail);
  });
- docFindings.filter(f=>f.level!=="warn"&&f.no).forEach(f=>{
-   (autoReasons[f.no]=autoReasons[f.no]||[]).push(f.title+" — "+f.detail);
+ docFindings.filter(f=>f.no).forEach(f=>{
+   const box=f.level==="warn"?warnReasons:autoReasons;
+   (box[f.no]=box[f.no]||[]).push(f.title+" — "+f.detail);
  });
 }
 let autoApplied=new Set();
@@ -2754,11 +2883,11 @@ function applyAutoJudgements(){
 function renderChecklist(){
  const box=$("#checkList");if(!box)return;
  box.innerHTML=CHECKS.map(c=>{
-  const bad=state.checks[c.no]==="bad",reasons=autoReasons[c.no]||[];
+  const bad=state.checks[c.no]==="bad",reasons=autoReasons[c.no]||[],warns=warnReasons[c.no]||[];
   return `<div class="check-item ${bad?"is-bad":""}" id="check-${c.no}">
    <div class="check-head">
     <div class="check-no">${c.no}</div>
-    <div class="check-title"><div class="cat">${esc(c.cat)}${reasons.length?' · <span class="badge bad">자동 적출 '+reasons.length+'건</span>':""}</div>
+    <div class="check-title"><div class="cat">${esc(c.cat)}${reasons.length?' · <span class="badge bad">자동 적출 '+reasons.length+'건</span>':""}${warns.length?' · <span class="badge warn">확인 필요 '+warns.length+'건</span>':""}</div>
     <div class="q">${esc(c.q)}</div></div>
     <div class="toggle" role="group" aria-label="연번 ${c.no} 판정">
       <button data-judge="${c.no}|ok" class="${!bad?"on-ok":""}">적정</button>
@@ -2766,6 +2895,7 @@ function renderChecklist(){
     </div>
    </div>
    ${reasons.length?`<div class="auto-reasons"><strong>자동 검증 사유</strong><ul>${reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div>`:""}
+   ${warns.length?`<div class="warn-reasons"><strong>확인 필요 (자동 판정에는 반영되지 않음 — 원문 확인 후 판정하십시오)</strong><ul>${warns.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div>`:""}
    <div class="phrases">${c.phrases.map(p=>`<button class="phrase" data-phrase="${c.no}" data-text="${esc(p)}">+ ${esc(p)}</button>`).join("")}
    ${reasons.length?`<button class="phrase" data-auto-opinion="${c.no}">+ 자동 사유를 의견으로 삽입</button>`:""}</div>
    <textarea data-opinion="${c.no}" placeholder="컨설팅 의견 (의견서 표 2에 반영됩니다)">${esc(state.opinions[c.no])}</textarea>
@@ -3003,13 +3133,13 @@ function buildAppendixPrompt(){
     :["- (‘수정’으로 체크된 항목이 없습니다. 원본의 목표·내용체계·성취기준을 아래 재설계 원칙에 따라 다듬어 주십시오.)"]),
   "",
   "[재설계 원칙]",
-  "1. 영역별 핵심아이디어는 1개 문장으로, 학년을 관통하는 일반화된 진술(‘~이다 / ~한다’)로 쓰고 구체적 산출물·활동명은 넣지 마십시오.",
-  "2. 내용체계는 지식·이해(명사형 개념·원리), 과정·기능(‘~하기’ 행동동사), 가치·태도(민감성·책임감 등 명사형 어미) 3범주를 모두 포함하십시오.",
-  "3. 성취기준은 2개 이상 범주를 결합해 ‘~한다’로 종결하고 한 문장으로 간결하게 쓰며, 기존 국가교육과정 성취기준과 중복되지 않게 학교 특색·지역 맥락이 드러나게 차별화하십시오.",
+  "1. 내용 영역은 내용을 가장 잘 드러내는 핵심 1개 영역으로 제시하고, 핵심아이디어는 1개 문장으로 학년을 관통하는 일반화된 진술(‘~이다 / ~한다’)로 쓰며 구체적 산출물·활동명은 넣지 마십시오.",
+  "2. 내용체계는 지식·이해(명사형 개념·원리), 과정·기능(외현적 행동동사 ‘~하기’), 가치·태도(민감성·책임감 등 명사형 어미) 3범주를 모두 포함하십시오. 교과별 내용체계표의 과정·기능 동사와 가치·태도 어미를 참고하십시오.",
+  "3. 성취기준은 영역별 2~3개로, 2개 이상 범주를 결합해 과정·기능 동사를 활용하고 ‘할 수 있다’보다 ‘~한다’로 종결하며, 지나치게 구체적·지엽적이지 않게 포괄적으로 한 문장으로 간결하게 쓰십시오. 과목은 새 성취기준을 개발하고, 활동은 기존 성취기준 재구조화가 가능하되 문장 유사성을 지양해 학교 특색·지역 맥락이 드러나게 차별화하십시오.",
   "4. 성취기준 코드는 [학년+편성교과 첫 글자+활동 약칭 2~3글자+영역2자리-성취2자리] 체계를 따르십시오. 원본 코드가 이 체계에 맞으면 그대로 유지하고, 맞지 않으면 수정한 코드를 제시하십시오.",
   "5. 총괄목표는 1개로, 세부목표는 가. 지식·이해 / 나. 과정·기능 / 다. 가치·태도로 나누어 제시하십시오.",
   "6. 원본에 없는 학교명·활동명·시수·사실을 지어내지 마십시오. 확인이 필요한 부분은 [확인 필요: …]로 표시하십시오.",
-  "7. 수정·보완 사항 중 절차·시수처럼 목표·내용체계·성취기준과 직접 관련이 없는 항목은 부록 본문에 억지로 넣지 말고, 마지막 ‘반영 메모’에 반영 여부와 이유를 한 줄씩 적으십시오.",
+  "7. 수정·보완 사항 중 절차·시수·차시계획(최소 10차시, 학습주제 탐구 질문, 비고의 교수·학습 방법·학생 주도 탐구 전략)·평가계획(7항목, 평가 영역=내용 영역, 모든 성취기준 평가, NEIS 세부능력 및 특기사항 구체화)처럼 목표·내용체계·성취기준과 직접 관련이 없는 항목은 부록 본문에 억지로 넣지 말고, 마지막 ‘반영 메모’에 반영 여부와 이유를 한 줄씩 적으십시오.",
   "",
   "[출력 형식] 인사말·설명 없이 아래 형식 그대로 출력하십시오.",
   "○ 총괄목표",
