@@ -127,6 +127,8 @@ td .calc{font-weight:800}
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .vs>div{border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:13px;background:#fbfcfd}
 .vs h5{margin:0 0 4px;font-size:12px;color:var(--mut)}
+.finding .evidence{margin-top:8px;border:1px dashed var(--line);border-radius:8px;padding:8px 11px;font-size:12.5px;color:#43586c;background:#fbfcfd}
+.finding .evidence b{color:#33475c}
 .empty{color:var(--mut);text-align:center;padding:26px 12px;border:1px dashed var(--line);border-radius:10px;background:#fbfcfd}
 /* 시수 문장형 리포트 */
 .hours-banner{border:1px solid #b9d4d3;background:linear-gradient(120deg,#eef6f8,#e9f4f1);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px}
@@ -329,7 +331,7 @@ footer{max-width:1440px;margin:0 auto;padding:6px 18px 34px;color:var(--mut);fon
 <section class="panel" id="panel2">
   <div class="card">
     <h2><i data-lucide="scan-search"></i>교육과정·계획서 원문 정밀 대조</h2>
-    <p class="desc">탑재된 교육과정 문서[서식 2, 4]와 활동 계획서[서식 1, 3, 5] 전문을 스캔해 성취기준 코드 체계, 핵심아이디어, 진술 형식, 평가계획 정합성, 운영 여건을 자동 진단합니다. 국가교육과정 성취기준과의 중복은 코드가 아니라 <strong>문장 유사도</strong>로 판정합니다. 학교 성취기준 문장을 2022 개정 국가교육과정 초등 전 교과 성취기준 611개 원문과 대조합니다. <strong>과목</strong>은 새 성취기준 개발이 원칙이라 유사도 65% 이상을 중복 의심(수정)으로, <strong>활동</strong>은 기존 성취기준 재구조화가 가능하되 유사성을 지양하므로 65~84%는 재구조화 근거 확인 필요로, 85% 이상은 중복 의심으로 표시합니다(45~64%는 공통 확인 필요). 아울러 같은 문장을 <strong>2022 개정 중학교 전 교과 성취기준 714개 원문</strong>(선택 교과 생활 외국어·한문·환경·보건·진로와 직업 포함)과도 대조해, 중학교 수준 내용을 앞당긴 <strong>선행학습</strong> 유발 가능성을 초등 중복과 구분해 표시합니다. 중학교 문장과 85% 이상 유사하고 초등 성취기준으로는 설명되지 않으면 선행학습 의심(수정)으로, 55~84%이거나 초등 연계·재구조화와 겹쳐 불확실하면 확인 필요로 표시합니다. 아울러 참고 자료 기준인 <strong>내용 영역 핵심 1개, 지식·이해 명사형/과정·기능 외현적 행동동사/가치·태도 명사형, 영역별 성취기준 2~3개·2범주 이상 결합·포괄적 진술·‘~한다’ 종결, 차시별 지도계획 최소 10차시·학습주제 탐구 질문·비고의 교수·학습 방법과 학생 주도 탐구 전략, 평가계획 7항목·평가 영역=내용 영역·모든 성취기준 평가·NEIS 세부능력 및 특기사항 구체화, 활동 계획서의 교내 중복 없는 활동명·유사 교과·지역 연계·교재·지도교사 확보</strong>를 공식 17개 체크리스트 연번에 연결해 진단합니다. 아울러 교육공동체·교원 협의 기록(연번 1·2)과 엑셀 시수표↔문서 간 활동명·시수·편성 교과 불일치를 대조합니다. 추출이 불확실하거나 설계 판단이 필요한 기준은 ‘수정’으로 단정하지 않고 <strong>확인 필요</strong>로 표시합니다.</p>
+    <p class="desc">탑재된 교육과정 문서[서식 2, 4]와 활동 계획서[서식 1, 3, 5] 전문을 스캔해 성취기준 코드 체계, 핵심아이디어, 진술 형식, 평가계획 정합성, 운영 여건을 자동 진단합니다. 국가교육과정 성취기준과의 중복은 코드가 아니라 <strong>문장 유사도</strong>로 판정합니다. 학교 성취기준 문장을 2022 개정 국가교육과정 초등 전 교과 성취기준 611개 원문과 대조합니다. <strong>과목</strong>은 새 성취기준 개발이 원칙이라 유사도 65% 이상을 중복 의심(수정)으로, <strong>활동</strong>은 기존 성취기준 재구조화가 가능하되 유사성을 지양하므로 65~84%는 재구조화 근거 확인 필요로, 85% 이상은 중복 의심으로 표시합니다(45~64%는 공통 확인 필요). 아울러 같은 문장을 <strong>2022 개정 중학교 전 교과 성취기준 714개 원문</strong>(선택 교과 생활 외국어·한문·환경·보건·진로와 직업 포함)과도 대조해, 중학교 수준 내용을 앞당긴 <strong>선행학습</strong> 유발 가능성을 초등 중복과 구분해 표시합니다. 중학교 문장과 85% 이상 유사하면서 초등 성취기준 유사도는 65% 미만이고 중학교 쪽이 15%p 이상 높으면 선행학습 의심(수정)으로 표시합니다. 그 밖의 경우 중학교 유사도 65% 이상이면서 초등보다 높거나, 55% 이상이면서 초등보다 15%p 이상 높으면 확인 필요로 표시하고, 초등 연계·재구조화로 설명되는 문장은 적출하지 않습니다. 다만 중학교 <strong>선택 교과</strong>(생활 외국어·한문·환경·보건·진로와 직업) 문장과의 유사나, 초등 성취기준 2개를 융합·재구조화한 것으로 설명되는 문장은 선행학습 의심으로 단정하지 않고 확인 필요로만 표시합니다. 문장을 바꿔 써 유사도가 낮아져도 소인수분해·일차방정식·함수·피타고라스(수학), 원소·화학식·주기율표·이온·광합성·뉴런·호르몬·멘델(과학) 같은 <strong>중학교 핵심 개념어</strong>가 성취기준에 있으면 확인 필요로 보조 탐지합니다. 유사도 판정 카드에는 세부 점수(코사인·포함률·글자 겹침)와 초등 최고 유사 문장 등 <strong>판정 근거</strong>를 함께 표시합니다. 아울러 참고 자료 기준인 <strong>내용 영역 핵심 1개, 지식·이해 명사형/과정·기능 외현적 행동동사/가치·태도 명사형, 영역별 성취기준 2~3개·2범주 이상 결합·포괄적 진술·‘~한다’ 종결, 차시별 지도계획 최소 10차시·학습주제 탐구 질문·비고의 교수·학습 방법과 학생 주도 탐구 전략, 평가계획 7항목·평가 영역=내용 영역·모든 성취기준 평가·NEIS 세부능력 및 특기사항 구체화, 활동 계획서의 교내 중복 없는 활동명·유사 교과·지역 연계·교재·지도교사 확보</strong>를 공식 17개 체크리스트 연번에 연결해 진단합니다. 아울러 교육공동체·교원 협의 기록(연번 1·2)과 엑셀 시수표↔문서 간 활동명·시수·편성 교과 불일치를 대조합니다. 추출이 불확실하거나 설계 판단이 필요한 기준은 ‘수정’으로 단정하지 않고 <strong>확인 필요</strong>로 표시합니다.</p>
     <div class="switch-row">
       <input type="checkbox" id="contMode">
       <div><label for="contMode">동일 주제 3~6학년 연속 운영 모드</label>
@@ -428,7 +430,7 @@ footer{max-width:1440px;margin:0 auto;padding:6px 18px 34px;color:var(--mut);fon
   <div class="report" id="report-preview"></div>
 </section>
 </main>
-<footer>전라남도교육청 「2027학년도 초등 학교자율시간 설계·운영 지침(2026.6.)」, 교육부 「초등학교 학교자율시간 설계·운영 매뉴얼」, 「2022 개정 교육과정 성취수준(1~6학년군)」, 교육부 고시 제2022-33호 초등학교 성취기준 원문(611개)과 중학교 성취기준 원문(714개, NCIC 국가교육과정정보센터 중학교(2022.12) 원문), 공식 컨설팅 서식 및 학교자율시간 설계 참고 기준(내용 영역 핵심 1개, 영역별 성취기준 2~3개, 차시계획·평가계획 기준 등)을 기준으로 구성한 컨설턴트 점검 도구입니다. 자동 판정은 보조 수단이며 최종 판정은 컨설턴트가 원문과 대조해 확정하십시오. 탑재 파일은 서버로 전송되지 않습니다.<span class="copyright">© TK</span></footer>
+<footer>전라남도교육청 「2027학년도 초등 학교자율시간 설계·운영 지침(2026.6.)」, 교육부 「초등학교 학교자율시간 설계·운영 매뉴얼」, 「2022 개정 교육과정 성취수준(1~6학년군)」, 교육부 고시 제2022-33호 초등학교 성취기준 원문(611개)과 중학교 성취기준 원문(714개, NCIC 국가교육과정정보센터 중학교(2022.12) 원문)과 중학교 핵심 개념어(수학·과학), 공식 컨설팅 서식 및 학교자율시간 설계 참고 기준(내용 영역 핵심 1개, 영역별 성취기준 2~3개, 차시계획·평가계획 기준 등)을 기준으로 구성한 컨설턴트 점검 도구입니다. 자동 판정은 보조 수단이며 최종 판정은 컨설턴트가 원문과 대조해 확정하십시오. 탑재 파일은 서버로 전송되지 않습니다.<span class="copyright">© TK</span></footer>
 
 <div class="modal-back" id="hwpModal" role="dialog" aria-modal="true" aria-labelledby="hwpModalTitle">
   <div class="modal">
@@ -1852,7 +1854,15 @@ const MID_RAW=`9국01-01|국어|화자의 의도와 관점을 추론하며 듣�
  return{code:"["+code+"]",bare:code,subj:line.slice(i1+1,i2),band:"중학교",text:line.slice(i2+1)}});
 const MID_CODE_SET=new Set(MID_RAW.map(n=>n.bare));
 const STMT_SUFFIXES=["으로부터","에게서","에서는","에서도","으로는","에서의","으로의","까지의","부터의","로써","으로써","으로서","하면서","것이다","적이다","에서","에게","으로","부터","까지","처럼","보다","하는","한다","하며","하고","하기","하여","된다","되는","인다","이는","는다","른다","르는","르기","닌다","니는","있으며","으며","면서","거나","지만","도록","아서","어서","여서","들의","들을","들이","들은","적인","적으로","것을","것이","이다","이며","이고","과의","와의","에의","고","며","을","를","이","가","은","는","의","에","와","과","도","만","로","기","다","나","들","적"].sort((a,b)=>b.length-a.length);
-const STMT_STOP=new Set(["수","있다","있는","있","및","등","통해","위해","대한","대해","관련","자신","우리","여러","다양한","적절한","것","때"]);
+/* 불용어: 성취기준 문장에 흔히 붙는 일반어·부사·어간 조각. 방법·과정·내용·
+   활동·상황·사례·방안처럼 어느 교과 문장에나 나오는 단어를 공통 내용어로
+   세면, 주제가 달라도 유사도가 부풀어 오탐이 된다. 이해·탐구·표현 같은
+   과정·기능 동사는 교과를 가르는 정보가 있어 지우지 않고 IDF 가중치로만
+   낮춘다. 태(태도)·알(알고)·갖(갖고)·이·그·기·속은 조사·어미를 떼는
+   과정에서 남는 조각이라 내용어로 세지 않는다. */
+const STMT_STOP=new Set(["수","있다","있는","있","및","등","통해","위해","대한","대해","관련","자신","우리","여러","다양한","적절한","것","때",
+ "방법","과정","내용","활동","상황","사례","방안","기본","가지","위한","맞게","바탕","학생","스스로","직접",
+ "다양하게","적절하게","관련된","그것","이것","수준","정도","속","기","이","그","태","알","갖"]);
 function stmtStem(tok){
  tok=tok.replace(/[^0-9가-힣]/g,"");
  /* 어미·조사가 겹친 토큰(학교에서는→학교, 탐구하는→탐구, 자료들을→자료)은
@@ -1890,11 +1900,14 @@ function stmtIndex(raw){
   return{nat,vec,norm:Math.sqrt(norm),totalIdf,bigrams:stmtBigrams(nat.text)};
  })};
 }
-/* 학교 성취기준 문장 1개와 가장 유사한 국가 성취기준을 찾는다.
-   초등 611개(중복 판정)와 중학교 714개(선행학습 판정)에 같은 방식을 쓴다. */
-function bestStmtMatch(text,index){
+/* 학교 성취기준 문장 1개와 유사한 국가 성취기준을 유사도 순으로 찾는다.
+   초등 611개(중복 판정)와 중학교 714개(선행학습 판정)에 같은 방식을 쓴다.
+   초등은 2순위까지 반환해, 초등 성취기준 2개를 융합·재구조화한 문장이
+   중학교 문장과 닮아 보여도 선행학습으로 오진하지 않도록 융합 설명도를
+   잰다(elemFusionInfo 참조). */
+function stmtMatches(text,index,limit){
  const qtokens=stmtTokens(text);
- if(qtokens.length<2)return null;
+ if(qtokens.length<2)return{matches:[],qTotalIdf:0,idf:index.idf};
  const {idf,entries}=index;
  const qcounts=new Map();
  qtokens.forEach(t=>qcounts.set(t,(qcounts.get(t)||0)+1));
@@ -1902,7 +1915,7 @@ function bestStmtMatch(text,index){
  let qnorm=0;qvec.forEach(v=>qnorm+=v*v);qnorm=Math.sqrt(qnorm)||1;
  let qTotalIdf=0;new Set(qtokens).forEach(t=>qTotalIdf+=idf(t));
  const qbg=stmtBigrams(text);
- let best=null;
+ const found=[];
  for(const e of entries){
   let dot=0,sharedIdf=0;const shared=[];
   e.vec.forEach((v,t)=>{if(qvec.has(t)){dot+=qvec.get(t)*v;sharedIdf+=idf(t);shared.push(t)}});
@@ -1924,19 +1937,93 @@ function bestStmtMatch(text,index){
   /* 길이 차이가 크고 precision이 낮으면 우연 포함으로 보고 한 번 더 감점해
      확인 필요(45%) 문턱을 넘지 않게 차단한다. */
   if(qtokens.length>e.vec.size*2.2&&prec<0.35)score*=0.7;
-  if(!best||score>best.score)
-   best={score,cos,cont,prec,dice,nat:e.nat,
-    shared:shared.filter(t=>t.length>=2).sort((a,b)=>idf(b)-idf(a))};
+  found.push({score,cos,cont,prec,contF1,dice,nat:e.nat,sharedAll:shared,
+   shared:shared.filter(t=>t.length>=2).sort((a,b)=>idf(b)-idf(a))});
  }
- return best;
+ found.sort((a,b)=>b.score-a.score);
+ return{matches:found.slice(0,limit||2),qTotalIdf,idf};
 }
-function bestNatMatch(text){
+function natStmtMatches(text){
  if(!NAT_INDEX)NAT_INDEX=stmtIndex(NAT_RAW);
- return bestStmtMatch(text,NAT_INDEX);
+ return stmtMatches(text,NAT_INDEX,2);
 }
-function bestMidMatch(text){
+function midStmtMatches(text){
  if(!MID_INDEX)MID_INDEX=stmtIndex(MID_RAW);
- return bestStmtMatch(text,MID_INDEX);
+ return stmtMatches(text,MID_INDEX,2);
+}
+/* 초등 성취기준 2개 융합 설명도: 학교 문장의 내용어 중 초등 1·2순위
+   문장과 공통인 비중(가중). 설명도만으로는 짧은 중학교 문장의 일반어
+   (활용·문제·해결 등)가 초등 문장 둘에 우연히 나뉘어 담겨도 높게
+   나오므로, 두 초등 문장이 각각 고유한 내용어를 2개 이상 기여하고
+   각 유사도가 35% 이상일 때만 융합·재구조화로 설명되는 것으로 본다.
+   중학교 성취기준 714개를 그대로 넣은 교정 검사에서 이 가드가 발동하는
+   경우는 국어·사회·미술 연계 성격 4건뿐이며, 그 경우도 적출을 없애지
+   않고 확인 필요로만 낮춘다. */
+function elemFusionInfo(natRes){
+ const a=natRes.matches[0],b=natRes.matches[1];
+ if(!a||!b||!natRes.qTotalIdf)return{cover:0,explained:false,a,b};
+ const union=new Set([...a.sharedAll,...b.sharedAll]);
+ let sum=0;union.forEach(t=>sum+=natRes.idf(t));
+ const cover=sum/natRes.qTotalIdf;
+ const aSet=new Set(a.sharedAll),bSet=new Set(b.sharedAll);
+ const aUniq=[...aSet].filter(t=>!bSet.has(t)&&t.length>=2).length;
+ const bUniq=[...bSet].filter(t=>!aSet.has(t)&&t.length>=2).length;
+ return{cover,aUniq,bUniq,a,b,
+  explained:cover>=0.60&&aUniq>=2&&bUniq>=2&&a.score>=0.35&&b.score>=0.35};
+}
+/* 중학교 선택 교과: 생활 외국어·한문·환경·보건·진로와 직업. 초등
+   학교자율시간의 환경·건강·진로 주제 활동과 표현이 겹치기 쉬워, 이
+   교과 문장과의 유사는 선행학습 의심(수정)으로 단정하지 않고 확인
+   필요로만 표시한다. */
+function isMidElective(subj){
+ return subj==="한문"||subj==="환경"||subj==="보건"||subj==="진로와 직업"
+  ||/^생활\s/.test(subj||"");
+}
+/* 중학교 핵심 개념어 보조 탐지: 문장을 바꿔 써 유사도가 낮아져도 중학교
+   수준 개념이 들어 있으면 확인 필요로 표시한다. 아래 개념어는 초등
+   성취기준 611개 원문에 등장하지 않고 중학교 성취기준 원문 또는 중학교
+   내용 요소에 속하는 것만 골랐다(세포·화석·전선·상태변화·압력·굴절·
+   반사·렌즈·전하·지시약·입체도형·관성은 초등 원문에도 있어 제외,
+   분자는 수학의 분수 분자와 겹쳐 제외, 산화는 이산화탄소에 포함되어
+   제외, 우주·은하는 초등 주제어로 쓰여 제외). 개념어만으로 선행학습을
+   단정하지 않으므로 항상 확인 필요로만 표시한다. */
+const MID_CONCEPTS=[
+ ["수학","소인수분해"],["수학","음수"],["수학","무리수"],["수학","제곱근"],
+ ["수학","일차방정식"],["수학","이차방정식"],["수학","연립방정식"],["수학","연립일차방정식"],
+ ["수학","일차부등식"],["수학","함수"],["수학","일차함수"],["수학","이차함수"],
+ ["수학","피타고라스"],["수학","삼각비"],["수학","분산"],["수학","표준편차"],
+ ["수학","유리수"],["수학","순환소수"],["수학","다항식"],["수학","인수분해"],
+ ["수학","닮음"],["수학","상자그림"],["수학","히스토그램"],["수학","확률"],
+ ["수학","지수법칙"],["수학","원주각"],["수학","중심각"],["수학","부채꼴"],
+ ["수학","회전체"],["수학","상대도수"],["수학","도수분포"],["수학","중앙값"],
+ ["수학","최빈값"],["수학","미지수"],["수학","순서쌍"],["수학","함숫값"],
+ ["수학","외심"],["수학","내심"],["수학","접선"],["수학","좌표평면"],
+ ["수학","기울기"],["수학","대푼값"],
+ ["과학","원소"],["과학","화합물"],["과학","화학식"],["과학","주기율표"],
+ ["과학","이온"],["과학","광합성"],["과학","뉴런"],["과학","호르몬"],
+ ["과학","멘델"],["과학","화학반응식"],["과학","화학반응"],["과학","화학변화"],
+ ["과학","물리변화"],["과학","원자"],["과학","유전자"],["과학","염색체"],
+ ["과학","양성자"],["과학","중성자"],["과학","전류"],["과학","전압"],
+ ["과학","마찰력"],["과학","운동에너지"],["과학","위치에너지"],["과학","역학적에너지"],
+ ["과학","대류"],["과학","소화효소"],["과학","신경계"],["과학","생식세포"],
+ ["과학","수정란"],["과학","유전형질"],["과학","대륙이동"],["과학","염분"],
+ ["과학","기단"],["과학","밀도"],["과학","부력"],["과학","파동"],
+ ["과학","진동수"],["과학","정전기"],["과학","자기장"],["과학","기체반응"],
+ ["과학","가속도"],["과학","진화"],["과학","자연선택"],["과학","지질시대"],
+ ["과학","판구조"],["과학","중화반응"],["과학","암석의순환"],["과학","광물"],
+ ["과학","일식"],["과학","월식"]
+];
+function findMidConcepts(text){
+ const flat=String(text).replace(/\s/g,"");
+ const hits=MID_CONCEPTS.filter(([,term])=>flat.includes(term));
+ /* 일차함수 속 함수, 소인수분해 속 인수분해처럼 긴 개념어에 포함된
+    짧은 개념어는 중복 표시하지 않는다. */
+ return hits.filter(([,term])=>!hits.some(([,other])=>other!==term&&other.includes(term)));
+}
+/* 판정 근거 문장: 세부 점수를 컨설턴트가 대조할 수 있게 풀어 쓴다. */
+function stmtScoreEvidence(m){
+ const p=x=>Math.round(x*100)+"%";
+ return `종합 유사도 ${p(m.score)} = 내용어 코사인 ${p(m.cos)}×0.45 + 포함률 조화평균 ${p(m.contF1)}×0.35(국가 문장 재현율 ${p(m.cont)}, 학교 문장 중 공통 비중 ${p(m.prec)}) + 글자 겹침 ${p(m.dice)}×0.20`;
 }
 /* 문서에서 학교가 개발한 성취기준 문장을 코드 뒤 문장 단위로 추출한다.
    코드가 줄 중간에 있어도 잡고, 한 줄에 코드가 여럿이면 코드별로 나눈다.
@@ -2370,6 +2457,7 @@ function findingCard(f,idx){
  return `<div class="finding ${lv}${clickable?" clickable":""}"${clickable?` data-finding="${idx}" tabindex="0" role="button" title="누르면 원문의 해당 위치로 이동합니다"`:""}><h4>${badge}${esc(f.title)}${f.doc?` <span class="badge gray">${esc(f.doc)}</span>`:""}</h4>
  ${f.quote?`<p class="quote">${esc(f.quote)}</p>`:""}<p>${esc(f.detail)}</p>
  ${f.vs?`<div class="vs"><div><h5>${esc((f.vsHeads||[])[0]||"학교 성취기준")}</h5>${esc(f.vs[0])}</div><div><h5>${esc((f.vsHeads||[])[1]||"중복 의심 국가교육과정 성취기준")}</h5>${esc(f.vs[1])}</div></div>`:""}
+ ${f.evidence?`<p class="evidence"><b>판정 근거</b> · ${esc(f.evidence)}</p>`:""}
  ${clickable?'<p class="goto">원문 위치 보기 →</p>':""}</div>`;
 }
 </script>
@@ -3452,56 +3540,107 @@ function runDocScan(){
      학교 코드는 국가 코드와 원래 다르므로, 문장이 얼마나 닮았는지만 본다.
      과목은 새 성취기준 개발이 원칙이라 65% 이상을 중복 의심으로 보고, 활동은
      기존 성취기준 재구조화가 가능하되 유사성을 지양하므로 65~84%는 재구조화
-     근거 확인 필요로, 85% 이상만 중복 의심으로 본다.
+     근거 확인 필요로, 85% 이상만 중복 의심으로 본다(45~64%는 공통 확인 필요).
      선행학습: 같은 문장을 중학교 714개(MID_RAW)와도 대조해 초등 중복과
      구분한다. 중학교 문장과 85% 이상 유사하고 초등 성취기준 유사도가
      65% 미만이면서 중학교 쪽이 15%p 이상 높으면 선행학습 의심(수정)으로
-     보고, 그 밖의 55% 이상 유사(65~84% 구간, 또는 초등 연계·재구조화로도
-     설명될 수 있는 경우)는 단정하지 않고 확인 필요로만 표시한다. 초등
+     보고, 그 밖에는 중학교 유사도 65% 이상이면서 초등보다 높거나 55% 이상
+     이면서 초등보다 15%p 이상 높을 때만 확인 필요로 표시한다. 초등
      성취기준 자체를 학교 문장으로 넣은 교정 검사에서 영어·음악 등 연계
      영역 문장이 중학교와 85%까지 닮았으나 초등 유사도가 더 높아, 이
-     초등 대조 가드가 연계 문장의 선행 오진을 막는다. */
+     초등 대조 가드가 연계 문장의 선행 오진을 막는다.
+     보완 가드: ① 중학교 선택 교과(생활 외국어·한문·환경·보건·진로와
+     직업) 문장과의 유사는 초등 주제 활동과 겹치기 쉬워 확인 필요로만
+     표시한다. ② 초등 성취기준 2개를 융합·재구조화한 것으로 설명되는
+     문장(elemFusionInfo)도 확인 필요로만 표시한다. ③ 문장을 바꿔 써
+     유사도가 낮아도 중학교 핵심 개념어(findMidConcepts)가 있으면 확인
+     필요로 보조 탐지한다. 모든 유사도 카드에는 세부 점수와 초등 최고
+     유사 문장을 판정 근거로 함께 표시한다. */
   schoolStmts.forEach(st=>{
-    const m=bestNatMatch(st.text);
+    const natRes=natStmtMatches(st.text);
+    const m=natRes.matches[0]||null,m2=natRes.matches[1]||null;
+    const fusion=elemFusionInfo(natRes);
+    const elemScore=(m&&m.shared.length)?m.score:0;
+    const elemBestTxt=m&&m.shared.length
+      ?`초등 최고 유사 문장 ${m.nat.band} ${m.nat.subj} ${m.nat.code} 유사도 ${Math.round(m.score*100)}%: “${m.nat.text}”`
+      :"초등 성취기준 611개와 공통 내용어가 있는 유사 문장 없음";
     if(m&&m.score>=0.45&&m.shared.length){
       const pct=Math.round(m.score*100);
       const sharedTxt=m.shared.slice(0,6).join(", ");
       const where=`${m.nat.band} ${m.nat.subj} ${m.nat.code}`;
       const vs=[`${st.code} ${st.text}`,`${m.nat.code} ${m.nat.text}`];
       const vsHeads=["학교 성취기준",`가장 유사한 초등 국가교육과정 성취기준 · 문장 유사도 ${pct}%`];
+      const bandTxt=m.score>=0.85?"85% 이상 구간이라 개설 유형과 무관하게 중복 의심으로 판정했습니다."
+        :isSubjectType?"과목 개설은 새 성취기준 개발이 원칙이라 65% 이상을 중복 의심으로 판정했습니다."
+        :m.score>=0.65?"활동 개설은 재구조화가 가능해 65~84% 구간은 중복으로 단정하지 않고 재구조화 근거 확인 필요로 표시했습니다."
+        :"45~64% 구간이라 중복으로 단정하지 않고 확인 필요로 표시했습니다.";
+      const secondTxt=m2&&m2.score>=0.45&&m2.shared.length
+        ?` 초등 2순위 유사 문장은 ${m2.nat.band} ${m2.nat.subj} ${m2.nat.code} 유사도 ${Math.round(m2.score*100)}%입니다.`:"";
+      const evidence=`${stmtScoreEvidence(m)}. ${bandTxt}${secondTxt}`;
       if(m.score>=0.85||(isSubjectType&&m.score>=0.65))
         F(4,`기존 국가교육과정 성취기준과 중복 의심 (문장 유사도 ${pct}%)`,
           `학교 성취기준 ${st.code}의 문장이 ${where}와 ${pct}% 유사합니다(공통 핵심 표현: ${sharedTxt}). ${isSubjectType?"과목은 새 성취기준 개발이 원칙이므로 코드만 바꾼 채 기존 성취기준을 옮긴 것으로 보입니다.":"활동도 기존 성취기준과의 유사성은 지양해야 하며, 이 정도 유사도는 재구조화로 보기 어렵습니다."} 학교 특색·지역 맥락과 심화 수준이 드러나게 차별화해 재진술하십시오.`,
-          {doc:doc.name,vs,vsHeads});
+          {doc:doc.name,vs,vsHeads,evidence});
       else if(m.score>=0.65)
         F(4,`활동 성취기준 재구조화 유사성 확인 (문장 유사도 ${pct}%)`,
           `학교 성취기준 ${st.code}의 문장이 ${where}와 ${pct}% 유사합니다(공통 핵심 표현: ${sharedTxt}). 활동은 기존 성취기준 재구조화가 가능하지만 유사성은 지양해야 하므로, 내용 요소 변경·사례 구체화·수준 조정 등 재구조화 근거와 학교 특색이 드러나는지 확인하십시오.`,
-          {doc:doc.name,vs,vsHeads,level:"warn"});
+          {doc:doc.name,vs,vsHeads,evidence,level:"warn"});
       else
         F(4,`기존 국가교육과정 성취기준과 문장 유사 (유사도 ${pct}%, 확인 필요)`,
           `학교 성취기준 ${st.code}의 문장이 ${where}와 ${pct}% 유사합니다(공통 핵심 표현: ${sharedTxt}). 유사도만으로 중복을 단정하지 않으니 두 문장을 대조해, 기존 성취기준의 재진술인지 학교 특색이 드러나는 차별화된 진술인지 확인하십시오.`,
-          {doc:doc.name,vs,vsHeads,level:"warn"});
+          {doc:doc.name,vs,vsHeads,evidence,level:"warn"});
     }
-    const mm=bestMidMatch(st.text);
-    if(!mm||mm.score<0.55||!mm.shared.length)return;
-    const elemScore=(m&&m.shared.length)?m.score:0;
-    const mpct=Math.round(mm.score*100);
-    const mShared=mm.shared.slice(0,6).join(", ");
-    const mWhere=`중학교 ${mm.nat.subj} ${mm.nat.code}`;
-    const mVs=[`${st.code} ${st.text}`,`${mm.nat.code} ${mm.nat.text}`];
-    const mHeads=["학교 성취기준",`가장 유사한 중학교 성취기준 · 문장 유사도 ${mpct}%`];
-    if(mm.score>=0.85&&elemScore<0.65&&mm.score-elemScore>=0.15)
-      F(4,`중학교 성취기준과 유사 — 선행학습 의심 (문장 유사도 ${mpct}%)`,
-        `학교 성취기준 ${st.code}의 문장이 ${mWhere}와 ${mpct}% 유사합니다(공통 핵심 표현: ${mShared}). 초등 성취기준과의 유사도(${Math.round(elemScore*100)}%)보다 중학교 쪽이 뚜렷이 높아, 중학교 수준 내용을 앞당겨 제시한 선행학습 유발로 보입니다. 공교육정상화법상 선행학습을 유발하지 않도록 내용 요소를 초등 수준으로 하향 조정하거나, 사례 구체화·수준 하향 등 재구조화 근거가 드러나게 재진술하십시오.`,
-        {doc:doc.name,vs:mVs,vsHeads:mHeads});
-    else if(mm.score>=0.65&&elemScore<mm.score)
-      F(4,`중학교 성취기준과 문장 유사 — 선행학습 가능성 확인 (유사도 ${mpct}%, 확인 필요)`,
-        `학교 성취기준 ${st.code}의 문장이 ${mWhere}와 ${mpct}% 유사합니다(공통 핵심 표현: ${mShared}). 초등 성취기준과의 유사도는 ${Math.round(elemScore*100)}%입니다. 유사도만으로 선행학습을 단정하지 않으니 두 문장을 대조해, 중학교 내용을 앞당긴 것인지 초등 수준으로 하향·재구조화한 것인지 확인하십시오.`,
-        {doc:doc.name,vs:mVs,vsHeads:mHeads,level:"warn"});
-    else if(mm.score-elemScore>=0.15)
-      F(4,`중학교 성취기준과 문장 유사 — 선행학습 가능성 확인 (유사도 ${mpct}%, 확인 필요)`,
-        `학교 성취기준 ${st.code}의 문장이 ${mWhere}와 ${mpct}% 유사합니다(공통 핵심 표현: ${mShared}). 초등 성취기준과의 유사도(${Math.round(elemScore*100)}%)보다 중학교 쪽이 높으니, 내용 수준이 중학교로 앞당겨지지 않았는지 원문과 대조해 확인하십시오.`,
-        {doc:doc.name,vs:mVs,vsHeads:mHeads,level:"warn"});
+    const concepts=findMidConcepts(st.text);
+    const conceptTxt=concepts.map(([subj,term])=>`${term}(${subj})`).join(", ");
+    const mm=midStmtMatches(st.text).matches[0]||null;
+    let midFlagged=false;
+    if(mm&&mm.score>=0.55&&mm.shared.length){
+      const mpct=Math.round(mm.score*100);
+      const epct=Math.round(elemScore*100);
+      const mShared=mm.shared.slice(0,6).join(", ");
+      const elective=isMidElective(mm.nat.subj);
+      const mWhere=`중학교 ${mm.nat.subj}${elective?"(선택 교과)":""} ${mm.nat.code}`;
+      const mVs=[`${st.code} ${st.text}`,`${mm.nat.code} ${mm.nat.text}`];
+      const mHeads=["학교 성취기준",`가장 유사한 중학교 성취기준 · 문장 유사도 ${mpct}%`];
+      const suspectBase=mm.score>=0.85&&elemScore<0.65&&mm.score-elemScore>=0.15;
+      const fusionTxt=fusion.explained
+        ?` 초등 성취기준 2개(${fusion.a.nat.code} 유사도 ${Math.round(fusion.a.score*100)}%, ${fusion.b.nat.code} 유사도 ${Math.round(fusion.b.score*100)}%)를 융합·재구조화하면 학교 문장 내용어의 ${Math.round(fusion.cover*100)}%가 설명되어, 선행학습으로 단정하지 않았습니다.`:"";
+      const evidence=`${stmtScoreEvidence(mm)}. ${elemBestTxt}.${fusionTxt}`
+        +(concepts.length?` 중학교 핵심 개념어(${conceptTxt})도 함께 탐지됐습니다.`:"");
+      if(suspectBase&&!elective&&!fusion.explained){
+        midFlagged=true;
+        F(4,`중학교 성취기준과 유사 — 선행학습 의심 (문장 유사도 ${mpct}%)`,
+          `학교 성취기준 ${st.code}의 문장이 ${mWhere}와 ${mpct}% 유사합니다(공통 핵심 표현: ${mShared}). 초등 성취기준과의 유사도(${epct}%)보다 중학교 쪽이 뚜렷이 높아, 중학교 수준 내용을 앞당겨 제시한 선행학습 유발로 보입니다. 공교육정상화법상 선행학습을 유발하지 않도록 내용 요소를 초등 수준으로 하향 조정하거나, 사례 구체화·수준 하향 등 재구조화 근거가 드러나게 재진술하십시오.`,
+          {doc:doc.name,vs:mVs,vsHeads:mHeads,evidence});
+      }else if(suspectBase&&(elective||fusion.explained)){
+        midFlagged=true;
+        F(4,`중학교 성취기준과 문장 유사 — 선행학습 가능성 확인 (유사도 ${mpct}%, 확인 필요)`,
+          `학교 성취기준 ${st.code}의 문장이 ${mWhere}와 ${mpct}% 유사합니다(공통 핵심 표현: ${mShared}). 초등 성취기준과의 유사도는 ${epct}%입니다. ${elective?`유사한 문장이 중학교 선택 교과(${mm.nat.subj}) 성취기준이라, 초등 주제 활동과의 표현 겹침일 수 있어 선행학습 의심으로 단정하지 않았습니다.`:`초등 성취기준 2개를 융합·재구조화한 문장으로도 설명될 수 있어 선행학습 의심으로 단정하지 않았습니다.`} 두 문장을 대조해, 중학교 내용을 앞당긴 것인지 초등 수준으로 하향·재구조화한 것인지 확인하십시오.`,
+          {doc:doc.name,vs:mVs,vsHeads:mHeads,evidence,level:"warn"});
+      }else if(mm.score>=0.65&&elemScore<mm.score){
+        midFlagged=true;
+        F(4,`중학교 성취기준과 문장 유사 — 선행학습 가능성 확인 (유사도 ${mpct}%, 확인 필요)`,
+          `학교 성취기준 ${st.code}의 문장이 ${mWhere}와 ${mpct}% 유사합니다(공통 핵심 표현: ${mShared}). 초등 성취기준과의 유사도는 ${epct}%입니다. 유사도만으로 선행학습을 단정하지 않으니 두 문장을 대조해, 중학교 내용을 앞당긴 것인지 초등 수준으로 하향·재구조화한 것인지 확인하십시오.`,
+          {doc:doc.name,vs:mVs,vsHeads:mHeads,evidence,level:"warn"});
+      }else if(mm.score-elemScore>=0.15){
+        midFlagged=true;
+        F(4,`중학교 성취기준과 문장 유사 — 선행학습 가능성 확인 (유사도 ${mpct}%, 확인 필요)`,
+          `학교 성취기준 ${st.code}의 문장이 ${mWhere}와 ${mpct}% 유사합니다(공통 핵심 표현: ${mShared}). 초등 성취기준과의 유사도(${epct}%)보다 중학교 쪽이 높으니, 내용 수준이 중학교로 앞당겨지지 않았는지 원문과 대조해 확인하십시오.`,
+          {doc:doc.name,vs:mVs,vsHeads:mHeads,evidence,level:"warn"});
+      }
+    }
+    /* 핵심 개념어 보조 탐지: 유사도 카드가 이미 나왔으면 근거에 개념어를
+       적어 두었으므로 중복 카드를 만들지 않는다. 유사도가 낮아 카드가
+       없을 때만 개념어만으로 확인 필요를 표시한다. */
+    if(concepts.length&&!midFlagged){
+      const midBestTxt=mm&&mm.shared.length
+        ?`중학교 최고 유사 문장 ${mm.nat.subj} ${mm.nat.code} 유사도 ${Math.round(mm.score*100)}%로 유사도 기준(55%)에는 닿지 않았으나, 개념어 기준으로 표시했습니다.`
+        :"중학교 성취기준과 공통 내용어가 있는 유사 문장은 없으나, 개념어 기준으로 표시했습니다.";
+      F(4,`중학교 핵심 개념어 포함 — 선행학습 가능성 확인 (${conceptTxt})`,
+        `학교 성취기준 ${st.code}의 문장에 초등 성취기준에는 없고 중학교 수준에서 다루는 핵심 개념어 ${conceptTxt}가 포함되어 있습니다. 문장을 바꿔 써 유사도가 낮아도 개념 수준 자체가 중학교로 앞당겨졌을 수 있으니, 해당 개념을 초등 수준으로 하향·재구조화했는지, 아니면 개념명만 빌려 체험 수준으로 다루는지 확인하십시오.`,
+        {doc:doc.name,quote:(st.code+" "+st.text).slice(0,220),level:"warn",
+         evidence:`${midBestTxt} ${elemBestTxt}.`});
+    }
   });
   /* 4) 평가계획 정합성 — 구간 탐지를 넓히고 코드 표기 변형을 정규화해 대조한다.
      평가계획 구간을 찾지 못하거나 구간 안에서 코드 표기를 전혀 인식하지 못하면
@@ -3725,7 +3864,7 @@ function runDocScan(){
 function renderDocFindings(){
  const box=$("#docFindings");
  if(!state.docs.length){box.innerHTML='<div class="empty">파일을 탑재하고 점검을 시작하면 코드 체계·문장 유사도·내용 체계·차시계획·평가 정합성 진단 카드가 여기에 표시됩니다.</div>';return}
- if(!docFindings.length){box.innerHTML='<div class="finding ok"><h4><span class="badge ok">적정</span>자동 진단 지적 없음</h4><p>코드 체계, 핵심아이디어, 3범주 진술 형식, 성취기준 문장 유사도(초등 중복·중학교 선행학습 대조), 차시별 지도계획, 평가계획 정합성에서 적출된 사항이 없습니다. 최종 판정은 원문 대조 후 확정하십시오.</p></div>';return}
+ if(!docFindings.length){box.innerHTML='<div class="finding ok"><h4><span class="badge ok">적정</span>자동 진단 지적 없음</h4><p>코드 체계, 핵심아이디어, 3범주 진술 형식, 성취기준 문장 유사도(초등 중복·중학교 선행학습 대조와 중학교 핵심 개념어 탐지), 차시별 지도계획, 평가계획 정합성에서 적출된 사항이 없습니다. 최종 판정은 원문 대조 후 확정하십시오.</p></div>';return}
  box.innerHTML=docFindings.map((f,i)=>findingCard(f,i)).join("");
  box.querySelectorAll("[data-finding]").forEach(card=>{
    const go=()=>jumpToFinding(docFindings[+card.dataset.finding]);
