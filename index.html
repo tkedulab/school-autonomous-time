@@ -76,6 +76,10 @@ nav.tabs{position:sticky;top:0;z-index:40;background:linear-gradient(180deg,#dce
 .tab-btn .cnt{background:var(--bad);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;font-weight:800}
 .tab-btn .cnt.zero{background:#c3d2df;color:#42586c}
 .tab-btn[aria-selected="true"] .cnt.zero{background:rgba(255,255,255,.28);color:#fff}
+.tab-btn{min-height:52px}
+.tab-btn .stage{flex:none;background:var(--navy);color:#fff;border-radius:7px;padding:3px 8px;font-size:12.5px;font-weight:900;letter-spacing:.01em}
+.tab-btn[aria-selected="true"] .stage{background:#fff;color:var(--navy)}
+.stage-tag{flex:none;background:var(--navy);color:#fff;border-radius:7px;padding:3px 9px;font-size:13px;font-weight:900}
 main{max-width:1440px;margin:0 auto;padding:18px}
 .panel{display:none}
 .panel.on{display:block}
@@ -303,10 +307,10 @@ footer{max-width:1440px;margin:0 auto;padding:6px 18px 34px;color:var(--mut);fon
 
 <nav class="tabs" aria-label="점검 단계">
   <div class="tabs-in" role="tablist">
-    <button class="tab-btn" role="tab" data-tab="1" aria-selected="true"><i data-lucide="file-up"></i>1단계 시수편성 검증 <span class="cnt zero" id="cnt1">0</span></button>
-    <button class="tab-btn" role="tab" data-tab="2" aria-selected="false"><i data-lucide="scan-search"></i>2단계 교육과정·계획서 분석 <span class="cnt zero" id="cnt2">0</span></button>
-    <button class="tab-btn" role="tab" data-tab="3" aria-selected="false"><i data-lucide="list-checks"></i>3단계 체크리스트 판정 <span class="cnt zero" id="cnt3">0</span></button>
-    <button class="tab-btn" role="tab" data-tab="4" aria-selected="false"><i data-lucide="file-output"></i>4단계 의견서 출력</button>
+    <button class="tab-btn" role="tab" data-tab="1" aria-selected="true"><span class="stage">1단계</span>시수편성 검증 <span class="cnt zero" id="cnt1">0</span></button>
+    <button class="tab-btn" role="tab" data-tab="2" aria-selected="false"><span class="stage">2단계</span>교육과정·계획서 분석 <span class="cnt zero" id="cnt2">0</span></button>
+    <button class="tab-btn" role="tab" data-tab="3" aria-selected="false"><span class="stage">3단계</span>체크리스트 판정 <span class="cnt zero" id="cnt3">0</span></button>
+    <button class="tab-btn" role="tab" data-tab="4" aria-selected="false"><span class="stage">4단계</span>의견서 출력</button>
   </div>
 </nav>
 <main>
@@ -320,7 +324,7 @@ footer{max-width:1440px;margin:0 auto;padding:6px 18px 34px;color:var(--mut);fon
   </div>
 
   <div class="card">
-    <h2><i data-lucide="calculator"></i>시수편성 검증 의견 <span class="badge info">연번 7~12 자동 연동</span></h2>
+    <h2><span class="stage-tag">1단계</span>시수편성 검증 <span class="badge info">연번 7~12 자동 연동</span></h2>
     <div id="hoursReport"></div>
   </div>
 </section>
@@ -328,7 +332,7 @@ footer{max-width:1440px;margin:0 auto;padding:6px 18px 34px;color:var(--mut);fon
 <!-- ============ PANEL 2 ============ -->
 <section class="panel" id="panel2">
   <div class="card">
-    <h2><i data-lucide="scan-search"></i>교육과정·계획서 원문 정밀 대조</h2>
+    <h2><span class="stage-tag">2단계</span>교육과정·계획서 분석</h2>
     <div class="switch-row">
       <input type="checkbox" id="contMode">
       <div><label for="contMode">동일 주제 3~6학년 연속 운영 모드</label>
@@ -360,7 +364,7 @@ footer{max-width:1440px;margin:0 auto;padding:6px 18px 34px;color:var(--mut);fon
 <!-- ============ PANEL 3 ============ -->
 <section class="panel" id="panel3">
   <div class="card">
-    <h2><i data-lucide="list-checks"></i>공식 17개 체크리스트 판정</h2>
+    <h2><span class="stage-tag">3단계</span>체크리스트 판정</h2>
     <div class="row-flex mb">
       <button class="btn sm" id="btnAllOk">전체 적정으로</button>
       <button class="btn sm" id="btnReapply">자동 판정 다시 적용</button>
@@ -373,7 +377,7 @@ footer{max-width:1440px;margin:0 auto;padding:6px 18px 34px;color:var(--mut);fon
 <!-- ============ PANEL 4 ============ -->
 <section class="panel" id="panel4">
   <div class="card no-print">
-    <h2><i data-lucide="file-output"></i>컨설팅 결과 의견서 출력</h2>
+    <h2><span class="stage-tag">4단계</span>의견서 출력</h2>
     <div class="sign-box">
       <div class="sign-meta">
         <div class="sign-title"><i data-lucide="pen-line"></i>컨설턴트 서명</div>
@@ -2073,7 +2077,7 @@ $$(".tab-btn").forEach(b=>b.addEventListener("click",()=>{
   $$(".tab-btn").forEach(x=>x.setAttribute("aria-selected",x===b?"true":"false"));
   $$(".panel").forEach(p=>p.classList.toggle("on",p.id==="panel"+b.dataset.tab));
   if(b.dataset.tab==="4")renderReport();
-  window.scrollTo({top:0,behavior:"smooth"});
+  const nav=document.querySelector("nav.tabs");window.scrollTo({top:nav?nav.offsetTop:0,behavior:"smooth"});
 }));
 function goTab(n){document.querySelector(`.tab-btn[data-tab="${n}"]`).click()}
 
