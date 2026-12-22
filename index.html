@@ -42,6 +42,9 @@ footer .copyright{display:block;margin-top:8px;font-weight:700;color:#42586c}
 .sign-link:hover{color:#fff;text-decoration:underline}
 .sign-link .lucide{width:13px;height:13px}
 .head-actions{display:flex;gap:7px;flex-wrap:wrap}
+.autosave-status{margin:10px 0 0;color:#c8dcec;font-size:12.5px;line-height:1.5}
+.autosave-status strong{color:#fff}
+.autosave-status.warn{color:#ffe1a8}
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:8px 13px;font-weight:700;font-size:13.5px;transition:background .15s,border-color .15s}
 .btn:hover{border-color:var(--teal);background:#f2f9f9}
 .btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
@@ -303,6 +306,7 @@ footer{max-width:1440px;margin:0 auto;padding:6px 18px 34px;color:var(--mut);fon
         <button class="btn ghost-w" id="btnReset"><i data-lucide="rotate-ccw"></i>초기화</button>
       </div>
     </div>
+    <p class="autosave-status" id="autosaveStatus">입력 내용·탑재 파일·점검 결과는 이 브라우저에 <strong>자동 임시저장</strong>되어 새로고침해도 복원됩니다. 작업을 마치면 [초기화]를 눌러 임시저장을 삭제하십시오.</p>
   </div>
 </header>
 <section class="upload-bar" aria-label="파일 탑재 및 점검 실행">
@@ -2512,15 +2516,23 @@ function handleFiles(files){
      stagedFiles.push(f);
  });
  syncFileMeta("탑재됨 — [점검 시작]을 누르십시오");
- toast(files.length+"개 파일을 탑재했습니다. [점검 시작]을 눌러 점검을 실행하십시오.");
+ /* 새로고침해도 파일이 사라지지 않도록 원본과 현재 상태를 곧바로 임시저장한다 */
+ persistStagedFiles();saveWorkNow();
+ toast(files.length+"개 파일을 탑재해 자동 임시저장했습니다. [점검 시작]을 눌러 점검을 실행하십시오.");
 }
 function syncFileMeta(status){
- state.files=stagedFiles.map(f=>({name:f.name,size:f.size,kind:(f.name.split(".").pop()||"").toLowerCase(),status:f._status||status||"탑재됨"}));
+ const staged=stagedFiles.map(f=>({name:f.name,size:f.size,kind:(f.name.split(".").pop()||"").toLowerCase(),status:f._status||status||"탑재됨"}));
+ /* 원본을 복원하지 못한 파일(이전 저장본 등)의 목록은 새 파일 탑재만으로 지우지 않는다 */
+ const restoredOnly=(state.files||[]).filter(f=>/복원됨/.test(f.status||"")
+   &&!staged.some(x=>x.name===f.name&&x.size===f.size));
+ state.files=staged.concat(restoredOnly);
  renderFiles();
 }
 async function runInspection(){
  if(!stagedFiles.length){toast("먼저 학교 제출 파일을 탑재하십시오.");return}
  const btn=$("#btnRun");btn.disabled=true;btn.innerHTML="점검 중…";
+ /* 재점검은 탑재 파일 기준으로 결과를 새로 만들므로 원본 없는 복원 목록은 비운다 */
+ state.files=(state.files||[]).filter(f=>!/복원됨/.test(f.status||""));
  /* 파생 결과 초기화 후 일괄 실행 */
  state.docs=[];state.sheetData={};state.docHours=null;state.hours=blankHours();state.hoursTouched=false;
  hoursFindings=[];hoursReport=[];hoursMeta={source:"none",files:[],grades:[],blankGrades:[]};
@@ -2545,8 +2557,10 @@ async function runInspection(){
  applyDocHours();
  renderDocs();runHoursCheck();runDocScan();renderReport();updateKpis();
  btn.disabled=false;btn.innerHTML='<i data-lucide="play"></i>점검 시작';icons();
+ /* 점검 결과와 파일 상태를 새로고침 복원용으로 즉시 임시저장한다 */
+ persistStagedFiles();saveWorkNow();
  const bad=CHECKS.filter(c=>state.checks[c.no]==="bad").length;
- toast("점검이 끝났습니다. 체크리스트 ‘수정’ "+bad+"개 항목이 자동 판정되었습니다.");
+ toast("점검이 끝났습니다. 체크리스트 ‘수정’ "+bad+"개 항목이 자동 판정되었고, 결과는 자동 임시저장되었습니다.");
  goTab(1);
 }
 function renderFiles(){
@@ -2556,7 +2570,9 @@ function renderFiles(){
   <button data-del-file="${i}" aria-label="${esc(f.name)} 제거">×</button></span>`).join("");
  $$("#fileList [data-del-file]").forEach(b=>b.addEventListener("click",()=>{
    const f=state.files[+b.dataset.delFile];
-   stagedFiles=stagedFiles.filter(x=>x.name!==f.name);
+   const wasStaged=stagedFiles.some(x=>x.name===f.name&&x.size===f.size);
+   stagedFiles=stagedFiles.filter(x=>!(x.name===f.name&&x.size===f.size));
+   state.files=state.files.filter((x,i)=>i!==+b.dataset.delFile);
    state.docs=state.docs.filter(d=>d.name!==f.name);
    const removedGrades=Object.values(state.sheetData||{}).filter(s=>s.file===f.name).map(s=>s.grade);
    removedGrades.forEach(g=>{delete state.sheetData[g];
@@ -2564,6 +2580,8 @@ function renderFiles(){
        .concat([{grade:g,name:"",subject:"국어",sem1:"",sem2:""}])});
    applyDocHours();
    syncFileMeta();renderDocs();runHoursCheck();runDocScan();renderReport();
+   if(wasStaged)persistStagedFiles();
+   saveWorkNow();
  }));
  $("#kpiFiles").textContent=state.files.length;icons();
 }
@@ -2601,6 +2619,7 @@ $("#btnPasteCheck").addEventListener("click",()=>{
  if(text.length<20){toast("붙여넣은 텍스트가 너무 짧습니다. 문서 본문을 붙여넣으십시오.");return}
  addDoc("붙여넣은 텍스트",text);
  applyDocHours();renderDocs();runHoursCheck();runDocScan();renderReport();updateKpis();
+ saveWorkNow();
  toast("붙여넣은 텍스트로 점검했습니다. 진단 결과를 확인하십시오.");
 });
 $("#btnPasteClear").addEventListener("click",()=>{$("#pasteText").value="";$("#pasteText").focus()});
@@ -5306,19 +5325,319 @@ async function downloadHwpx(){
  catch(e){toast("HWPX 파일을 만들지 못했습니다: "+e.message)}
 }
 $("#btnDownloadHwpx").addEventListener("click",downloadHwpx);
-/* ================= 저장·불러오기 ================= */
+/* ================= 자동 임시저장·복원 =================
+   입력·판정·의견·추출 결과는 기존 임시저장 키(localStorage)에 자동 저장하고,
+   탑재 파일 원본은 브라우저 내부 저장소(IndexedDB)에 함께 보관한다.
+   새로고침·탭 재열람 시 자동으로 복원되며, [초기화]를 눌러야 삭제된다.
+   예전 수동 임시저장본(상태 JSON 그대로)도 그대로 불러올 수 있다. */
 const LS_KEY="school-autonomous-consulting-v1";
+const IDB_NAME="school-autonomous-consulting",IDB_STORE="work",IDB_KEY="files-v1";
+let autosaveTimer=null,suppressAutosave=false,lastSavedAt=0,lastSaveSlim=false;
+let autosaveFailed=false,autosaveFailWarned=false,fileStoreFailWarned=false;
+let fileStoreState="idle"; /* idle | pending | ok | failed */
+let filePersistChain=Promise.resolve();
+function lsGet(){try{return localStorage.getItem(LS_KEY)}catch(e){return null}}
+function lsSet(v){try{localStorage.setItem(LS_KEY,v);return true}catch(e){return false}}
+function lsRemove(){try{localStorage.removeItem(LS_KEY)}catch(e){}}
+function formatSavedAt(ts){
+ const d=new Date(ts),now=new Date();
+ const hm=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+ return d.toDateString()===now.toDateString()?hm:(d.getMonth()+1)+"/"+d.getDate()+" "+hm;
+}
+function updateAutosaveStatus(){
+ const el=$("#autosaveStatus");if(!el)return;
+ let warn=false,html;
+ if(autosaveFailed){
+   warn=true;
+   html="<strong>자동 임시저장에 실패했습니다.</strong> 브라우저 저장 공간이 부족하거나 차단된 상태일 수 있으니, 새로고침하기 전에 의견서를 내려받아 보관하십시오.";
+ }else if(lastSavedAt){
+   html="<strong>자동 임시저장됨 · "+formatSavedAt(lastSavedAt)+"</strong> · 새로고침해도 입력 내용과 점검 결과가 복원됩니다.";
+   if(fileStoreState==="ok"&&stagedFiles.length)
+     html+=" 탑재 파일 원본 "+stagedFiles.length+"개도 함께 저장되어 있습니다.";
+   else if(fileStoreState==="pending")
+     html+=" 탑재 파일 원본을 저장하는 중입니다.";
+   else if(fileStoreState==="failed"&&(state.files||[]).length){
+     warn=true;
+     html+=" 다만 파일 원본은 이 브라우저에 저장하지 못해, 새로고침 후 수정본 재검증 시 파일 재탑재가 필요할 수 있습니다.";
+   }
+   if(lastSaveSlim){
+     warn=true;
+     html+=" 저장 공간 부족으로 문서 원문 일부는 제외하고 판정·의견 중심으로 저장했습니다.";
+   }
+   html+=" 작업을 마치면 [초기화]를 눌러 임시저장을 삭제하십시오.";
+ }else{
+   html="입력 내용·탑재 파일·점검 결과는 이 브라우저에 <strong>자동 임시저장</strong>되어 새로고침해도 복원됩니다. 작업을 마치면 [초기화]를 눌러 임시저장을 삭제하십시오.";
+ }
+ el.innerHTML=html;el.classList.toggle("warn",warn);
+}
+function appendixHasContent(ap){
+ if(!ap||typeof ap!=="object")return false;
+ return Object.keys(ap).some(k=>{
+   if(k==="appliedText")return false;
+   const v=ap[k];
+   if(typeof v==="string")return !!v.trim();
+   if(Array.isArray(v))return v.some(row=>row&&typeof row==="object"
+     &&Object.values(row).some(x=>typeof x==="string"&&x.trim()));
+   return false;
+ });
+}
+function hasMeaningfulWork(s,paste){
+ s=s||{};
+ if(String(paste||"").trim())return true;
+ if([s.school,s.consOrg,s.consPos,s.consName].some(x=>String(x||"").trim()))return true;
+ if(s.openType&&s.openType!=="활동 개설(학교장 승인)")return true;
+ if((s.grades||[]).length||(s.files||[]).length||(s.docs||[]).length)return true;
+ if(s.sheetData&&Object.keys(s.sheetData).length)return true;
+ if(s.docHours||s.contMode||s.showAppendix||s.signature)return true;
+ if((s.activities||[]).some(a=>String(a.name||"").trim()||num(a.sem1)+num(a.sem2)>0))return true;
+ if(Object.values(s.checks||{}).some(v=>v==="bad"))return true;
+ if(Object.values(s.opinions||{}).some(v=>String(v||"").trim()))return true;
+ return appendixHasContent(s.appendix);
+}
+function currentSavedWork(slim){
+ const snap=JSON.parse(JSON.stringify(state));
+ snap.appendix=Object.assign({},snap.appendix,{appliedText:appendixAppliedText});
+ if(slim>=1)snap.docs=[];
+ if(slim>=2){snap.signature="";snap.signatureW=0;snap.signatureH=0}
+ const tab=document.querySelector('.tab-btn[aria-selected="true"]');
+ return {v:2,savedAt:Date.now(),activeTab:tab?tab.dataset.tab:"1",
+   pasteText:($("#pasteText")||{}).value||"",activeDoc:activeDoc||0,
+   docsOmitted:slim>=1,state:snap};
+}
+function saveWorkNow(opts){
+ opts=opts||{};
+ if(suppressAutosave)return false;
+ const paste=($("#pasteText")||{}).value||"";
+ if(!hasMeaningfulWork(state,paste)&&!stagedFiles.length){
+   /* 작업을 모두 비운 경우에만 이전 임시저장도 함께 지운다 */
+   if(lsGet()||lastSavedAt){
+     lsRemove();lastSavedAt=0;lastSaveSlim=false;autosaveFailed=false;
+     if(!stagedFiles.length&&!(state.files||[]).length)clearStoredFiles();
+     updateAutosaveStatus();
+   }
+   return false;
+ }
+ for(let slim=0;slim<=2;slim++){
+   const work=currentSavedWork(slim);
+   if(lsSet(JSON.stringify(work))){
+     lastSavedAt=work.savedAt;lastSaveSlim=slim>0;
+     autosaveFailed=false;autosaveFailWarned=false;
+     updateAutosaveStatus();return true;
+   }
+ }
+ autosaveFailed=true;updateAutosaveStatus();
+ if(opts.manual||!autosaveFailWarned){
+   autosaveFailWarned=true;
+   toast("자동 임시저장에 실패했습니다. 브라우저 저장 공간이 부족하거나 차단된 상태일 수 있으니, 새로고침하기 전에 의견서를 내려받아 보관하십시오.",6500);
+ }
+ return false;
+}
+function scheduleAutosave(){
+ if(suppressAutosave)return;
+ clearTimeout(autosaveTimer);
+ autosaveTimer=setTimeout(()=>saveWorkNow(),450);
+}
+function parseSavedWork(raw){
+ const obj=JSON.parse(raw);
+ if(obj&&typeof obj==="object"&&obj.state&&typeof obj.state==="object")
+   return {v:2,savedAt:obj.savedAt||0,activeTab:String(obj.activeTab||"1"),
+     pasteText:obj.pasteText||"",activeDoc:obj.activeDoc||0,
+     docsOmitted:!!obj.docsOmitted,state:obj.state};
+ /* 예전 수동 임시저장본: 상태 객체 그대로 저장되어 있다 */
+ return {v:1,savedAt:0,activeTab:"1",pasteText:"",activeDoc:0,docsOmitted:false,state:obj};
+}
+/* ---- 탑재 파일 원본 보관(IndexedDB) ---- */
+function idbOpen(){
+ return new Promise((resolve,reject)=>{
+   if(!window.indexedDB){reject(new Error("IndexedDB를 사용할 수 없습니다."));return}
+   const req=indexedDB.open(IDB_NAME,1);
+   req.onupgradeneeded=()=>{req.result.createObjectStore(IDB_STORE)};
+   req.onsuccess=()=>resolve(req.result);
+   req.onerror=()=>reject(req.error||new Error("브라우저 저장소를 열지 못했습니다."));
+   req.onblocked=()=>reject(new Error("브라우저 저장소가 다른 탭에 의해 차단되었습니다."));
+ });
+}
+async function idbPut(value){
+ const db=await idbOpen();
+ try{
+   await new Promise((resolve,reject)=>{
+     const tx=db.transaction(IDB_STORE,"readwrite");
+     tx.objectStore(IDB_STORE).put(value,IDB_KEY);
+     tx.oncomplete=resolve;
+     tx.onerror=()=>reject(tx.error||new Error("파일 저장에 실패했습니다."));
+     tx.onabort=()=>reject(tx.error||new Error("파일 저장이 중단되었습니다."));
+   });
+ }finally{db.close()}
+}
+async function idbGet(){
+ const db=await idbOpen();
+ try{
+   return await new Promise((resolve,reject)=>{
+     const req=db.transaction(IDB_STORE,"readonly").objectStore(IDB_STORE).get(IDB_KEY);
+     req.onsuccess=()=>resolve(req.result||null);
+     req.onerror=()=>reject(req.error||new Error("저장된 파일을 읽지 못했습니다."));
+   });
+ }finally{db.close()}
+}
+async function idbDelete(){
+ const db=await idbOpen();
+ try{
+   await new Promise((resolve,reject)=>{
+     const tx=db.transaction(IDB_STORE,"readwrite");
+     tx.objectStore(IDB_STORE).delete(IDB_KEY);
+     tx.oncomplete=resolve;
+     tx.onerror=()=>reject(tx.error||new Error("저장된 파일 삭제에 실패했습니다."));
+     tx.onabort=()=>reject(tx.error||new Error("저장된 파일 삭제가 중단되었습니다."));
+   });
+ }finally{db.close()}
+}
+function withTimeout(promise,ms,fallback){
+ return Promise.race([promise,new Promise(r=>setTimeout(()=>r(fallback),ms))]);
+}
+function persistStagedFiles(){
+ const records=stagedFiles.map(f=>({name:f.name,size:f.size,type:f.type||"",
+   lastModified:f.lastModified||Date.now(),
+   status:f._status||"탑재됨 — [점검 시작]을 누르십시오",blob:f}));
+ fileStoreState=records.length?"pending":"idle";
+ updateAutosaveStatus();
+ filePersistChain=filePersistChain.then(async()=>{
+   try{
+     if(records.length)await idbPut(records);else await idbDelete();
+     fileStoreState=records.length?"ok":"idle";fileStoreFailWarned=false;
+   }catch(e){
+     fileStoreState=records.length?"failed":"idle";
+     if(records.length&&!fileStoreFailWarned){
+       fileStoreFailWarned=true;
+       toast("파일 원본 자동저장에 실패했습니다. 점검 결과와 입력 내용은 임시저장되지만, 새로고침 후 파일 재탑재가 필요할 수 있습니다.",6500);
+     }
+   }
+   updateAutosaveStatus();
+ });
+ return filePersistChain;
+}
+function clearStoredFiles(){
+ filePersistChain=filePersistChain.then(async()=>{
+   try{await idbDelete()}catch(e){}
+   fileStoreState="idle";updateAutosaveStatus();
+ });
+ return filePersistChain;
+}
+async function applyStoredFiles(){
+ let records=null;
+ try{records=await withTimeout(idbGet(),2000,null)}catch(e){records=null}
+ if(!Array.isArray(records)||!records.length){
+   if((state.files||[]).length)fileStoreState="failed";
+   updateAutosaveStatus();return 0;
+ }
+ const matched=[];
+ records.forEach(r=>{
+   if(!r||!r.blob||!(state.files||[]).some(f=>f.name===r.name&&f.size===r.size))return;
+   let file;
+   try{file=new File([r.blob],r.name,{type:r.type||r.blob.type||"",lastModified:r.lastModified||Date.now()})}
+   catch(e){file=r.blob;try{file.name=r.name}catch(err){}}
+   file._status=r.status||"탑재됨 — [점검 시작]을 누르십시오";
+   matched.push(file);
+ });
+ if(matched.length){
+   stagedFiles=matched;fileStoreState="ok";fileStoreFailWarned=false;
+   syncFileMeta();
+ }else if((state.files||[]).length)fileStoreState="failed";
+ updateAutosaveStatus();
+ return matched.length;
+}
+function activateTabSilently(n){
+ n=["1","2","3","4"].includes(String(n))?String(n):"1";
+ $$(".tab-btn").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===n?"true":"false"));
+ $$(".panel").forEach(p=>p.classList.toggle("on",p.id==="panel"+n));
+ if(n==="4")renderReport();
+}
+function applySavedWork(saved){
+ restore(saved.state);
+ const paste=$("#pasteText");if(paste)paste.value=saved.pasteText||"";
+ if(saved.activeDoc>0&&saved.activeDoc<state.docs.length){activeDoc=saved.activeDoc;renderDocs()}
+ activateTabSilently(saved.activeTab);
+ if(saved.savedAt)lastSavedAt=saved.savedAt;
+ lastSaveSlim=!!saved.docsOmitted;autosaveFailed=false;
+ updateAutosaveStatus();
+}
 $("#btnSave").addEventListener("click",()=>{
- try{state.appendix.appliedText=appendixAppliedText;localStorage.setItem(LS_KEY,JSON.stringify(state));toast((appendixIsPending()?"붙여넣은 AI 재설계 결과는 미반영 상태로 저장했습니다. 불러오면 미반영 안내가 다시 표시됩니다. ":"")+"임시저장했습니다. 판정·의견·추출 결과는 저장되지만 탑재 파일 원본은 저장되지 않으므로, 수정본을 다시 검증할 때는 파일을 재탑재하십시오.")}
- catch(e){toast("임시저장에 실패했습니다: "+e.message)}
+ const paste=($("#pasteText")||{}).value||"";
+ if(!hasMeaningfulWork(state,paste)&&!stagedFiles.length){
+   toast("아직 저장할 작업 내용이 없습니다. 파일을 탑재하거나 내용을 입력하십시오.");return;
+ }
+ if(stagedFiles.length)persistStagedFiles();
+ if(!saveWorkNow({manual:true}))return;
+ const fileNote=fileStoreState==="failed"
+   ?" 다만 파일 원본은 이 브라우저에 저장하지 못해, 수정본 재검증 시 파일 재탑재가 필요할 수 있습니다."
+   :stagedFiles.length?" 탑재 파일 원본도 함께 저장되어 새로고침해도 복원됩니다."
+   :" 새로고침해도 복원됩니다.";
+ toast((appendixIsPending()?"붙여넣은 AI 재설계 결과는 미반영 상태로 저장했습니다. 복원하면 미반영 안내가 다시 표시됩니다. ":"")
+   +"임시저장했습니다."+fileNote,5500);
 });
-$("#btnLoad").addEventListener("click",()=>{
- const raw=localStorage.getItem(LS_KEY);
+$("#btnLoad").addEventListener("click",async()=>{
+ const raw=lsGet();
  if(!raw){toast("저장된 내용이 없습니다.");return}
- try{restore(JSON.parse(raw));toast("저장된 내용을 불러와 복원된 추출 결과로 재검증했습니다. 저장된 판정·의견은 그대로 유지했습니다. 탑재 파일 원본은 저장되지 않았으므로, 수정본 재검증 시 파일을 다시 탑재하고 [점검 시작]을 누르십시오.")}
- catch(e){toast("불러오기에 실패했습니다: "+e.message)}
+ try{
+   const saved=parseSavedWork(raw);
+   if(!hasMeaningfulWork(saved.state,saved.pasteText)){toast("저장된 작업 내용이 없습니다.");return}
+   applySavedWork(saved);
+   const restored=await applyStoredFiles();
+   const total=(state.files||[]).length;
+   toast(total&&restored<total
+     ?"저장된 내용을 불러왔습니다. 판정·의견·추출 결과는 그대로 유지했으나, 파일 원본 "+(total-restored)+"개는 복원되지 않아 수정본 재검증 시 재탑재가 필요합니다."
+     :"저장된 내용을 불러왔습니다. 탑재 파일과 판정·의견·점검 결과를 그대로 복원했습니다.",5500);
+ }catch(e){toast("불러오기에 실패했습니다: "+e.message)}
 });
-$("#btnReset").addEventListener("click",e=>{const b=e.currentTarget;if(!b.dataset.armed){b.dataset.armed="1";b.textContent="정말 초기화";toast("한 번 더 누르면 입력 내용이 모두 초기화됩니다.");setTimeout(()=>{delete b.dataset.armed;b.innerHTML='<i data-lucide="rotate-ccw"></i>초기화';icons()},3500);return}location.reload()});
+$("#btnReset").addEventListener("click",async e=>{
+ const b=e.currentTarget;
+ if(!b.dataset.armed){
+   b.dataset.armed="1";b.textContent="정말 초기화";
+   toast("한 번 더 누르면 입력 내용과 자동 임시저장(탑재 파일 포함)이 모두 삭제됩니다.",4500);
+   setTimeout(()=>{delete b.dataset.armed;b.innerHTML='<i data-lucide="rotate-ccw"></i>초기화';icons()},3500);
+   return;
+ }
+ suppressAutosave=true;clearTimeout(autosaveTimer);
+ lsRemove();lastSavedAt=0;
+ await withTimeout(clearStoredFiles(),2000,null);
+ location.reload();
+});
+/* 입력·선택·판정 등 모든 변경을 모아 자동 저장하고, 새로고침 직전에도 한 번 더 저장한다 */
+document.addEventListener("input",scheduleAutosave);
+document.addEventListener("change",scheduleAutosave);
+document.addEventListener("click",scheduleAutosave);
+document.addEventListener("pointerup",scheduleAutosave);
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="hidden")saveWorkNow({silent:true});
+});
+window.addEventListener("pagehide",()=>saveWorkNow({silent:true}));
+async function initWorkRestore(){
+ const raw=lsGet();
+ if(!raw){clearStoredFiles();updateAutosaveStatus();return}
+ let saved;
+ try{saved=parseSavedWork(raw)}
+ catch(e){
+   lsRemove();clearStoredFiles();updateAutosaveStatus();
+   toast("이전 임시저장을 읽지 못해 삭제했습니다. 파일을 다시 탑재해 주십시오.",5500);
+   return;
+ }
+ if(!hasMeaningfulWork(saved.state,saved.pasteText)){
+   lsRemove();clearStoredFiles();updateAutosaveStatus();return;
+ }
+ applySavedWork(saved);
+ const restored=await applyStoredFiles();
+ icons();
+ const total=(state.files||[]).length;
+ let msg;
+ if(total&&restored>=total)
+   msg="이전 작업을 자동 복원했습니다. 탑재 파일 "+total+"개와 점검 결과·입력 내용이 그대로 유지됩니다.";
+ else if(total)
+   msg="이전 작업의 점검 결과와 입력 내용은 자동 복원했습니다. 다만 파일 원본 "+(total-restored)+"개는 복원되지 않아 수정본 재검증 시 재탑재가 필요합니다.";
+ else
+   msg="이전 작업을 자동 복원했습니다. 입력 내용과 점검 결과가 그대로 유지됩니다.";
+ if(saved.docsOmitted)msg+=" 저장 공간 부족으로 문서 원문 일부는 제외되어 있었습니다.";
+ msg+=" 작업을 마치면 [초기화]를 눌러 임시저장을 삭제하십시오.";
+ toast(msg,7000);
+}
 function restore(s){
  state=Object.assign(state,s);
  if(!state.hours)state.hours=blankHours();
@@ -5365,8 +5684,8 @@ function restore(s){
  state.appendix.appliedText=appendixAppliedText;
  if(!writtenSheets().length&&state.docs.length&&!state.docHours)
    state.docHours=extractDocHours();
- /* 탑재 파일 원본(File 객체)은 임시저장에 포함되지 않으므로, 복원된 파일 목록에는
-    재탑재 안내를 표시하고 점검 대기 파일 목록은 비운다. 재검증은 복원된
+ /* 파일 목록은 먼저 재탑재 안내 상태로 복원하고, 원본이 브라우저 저장소에
+    있으면 applyStoredFiles()가 점검 대기 목록까지 되살린다. 재검증은 복원된
     문서 텍스트·시트 추출 결과로 수행하되, 저장된 판정·의견은 덮어쓰지 않는다. */
  stagedFiles=[];
  state.files=(Array.isArray(state.files)?state.files:[]).map(f=>
@@ -5382,6 +5701,8 @@ function restore(s){
 initSignaturePad();
 syncHeaderFromState();renderFiles();renderDocs();
 renderChecklist();runHoursCheck();runDocScan();renderReport();icons();
+updateAutosaveStatus();
+initWorkRestore();
 </script>
 </body>
 </html>
