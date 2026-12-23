@@ -510,7 +510,7 @@ const SUBJECT_OPTS=["국어","사회","도덕","수학","과학","실과","체�
 const CHECKS=[
  {no:1,cat:"절차의 적절성",q:"학교자율시간 [활동] 운영을 위한 교육공동체의 협의를 거쳤는가? (설문조사, 교육과정위, 학운위, 학부모회, 학생자치회 등)",phrases:["교육공동체 협의 과정(설문·교육과정위원회·학운위)을 계획서에 구체적으로 명시할 것","학생·학부모 의견 수렴 결과를 활동 선정 근거로 제시할 것"]},
  {no:2,cat:"절차의 적절성",q:"교원의 협의 과정을 거쳐 운영 학년, [활동]의 개수, 주제와 방향 등을 결정하였는가? (학교특색, 지역 여건 고려)",phrases:["교원 협의 과정을 거쳐 학교 특색·지역 여건과 연결한 선정 근거를 보완할 것","운영 학년과 활동 개수 결정 사유를 명시할 것","개설 필요성·내용에 지역 연계 특색(지역 자원·기관·마을 맥락)을 구체화할 것"]},
- {no:3,cat:"계획서·신청서",q:"지침의 [활동 계획서]에 제시된 내용이 온전히 포함되어 있는가? (평가 서식 변경, 미평가 성취기준, 오탈자·편집 오류 포함)",phrases:["변경된 평가계획 서식(단원명·평가 영역·평가 요소·시기·평가 방법·성취기준·3단계 성취수준 7개 열)으로 교체할 것","평가계획에 누락된 성취기준을 모두 반영하고 평가 영역을 내용 영역과 일치시킬 것","평가 요소·방법을 NEIS 세부능력 및 특기사항에 기재할 수 있게 구체화할 것","차시별 지도계획(최소 10차시)의 학습주제를 탐구 질문으로, 비고에 교수·학습 방법과 학생 주도 탐구 전략을 명시할 것","오탈자·편집 오류를 전수 점검할 것"]},
+ {no:3,cat:"계획서·신청서",q:"지침의 [활동 계획서]에 제시된 내용이 온전히 포함되어 있는가? (평가 서식 변경, 미평가 성취기준, 오탈자·편집 오류 포함)",phrases:["변경된 정보공시 평가계획 서식(시기·단원명(교수·학습 내용)·평가 영역·평가 요소·평가 방법·성취기준·성취수준 7개 열)으로 교체할 것","평가계획에 누락된 성취기준을 모두 반영하고 평가 영역을 내용 영역과 일치시킬 것","평가 요소·방법을 NEIS 세부능력 및 특기사항에 기재할 수 있게 구체화할 것","차시별 지도계획(최소 10차시)의 학습주제를 탐구 질문으로, 비고에 교수·학습 방법과 학생 주도 탐구 전략을 명시할 것","오탈자·편집 오류를 전수 점검할 것"]},
  {no:4,cat:"체계성",q:"내용체계, 성취기준, 교수·학습, 평가 등이 적절한가? (영역별 핵심아이디어 1개, 3범주 포함, 기존 성취기준 중복 방지, 성취기준 간결화)",phrases:["내용 영역은 핵심 1개 영역으로 제시하고 영역별 핵심아이디어를 1개 문장으로 정리할 것","지식·이해는 명사형, 과정·기능은 외현적 행동동사, 가치·태도는 명사형으로 진술할 것","성취기준은 영역별 2~3개로, 2개 이상 범주를 결합해 과정·기능 동사를 활용해 포괄적으로 ‘~한다’ 종결로 진술할 것","과목은 새 성취기준을 개발하고, 활동은 기존 성취기준 재구조화 시에도 문장 유사성을 지양해 차별화할 것","중학교 성취기준 수준의 내용을 앞당겨 제시하지 말고, 선행학습을 유발하지 않도록 초등 수준으로 하향·재구조화할 것","성취기준 진술을 간결하게 다듬을 것"]},
  {no:5,cat:"활동",q:"성취기준코드 작성 방법([학년+교과첫글자+활동약칭2~3글자+영역01-성취01])에 맞는가? 활동명이 단위학교 내에서 중복되는가?",phrases:["성취기준 코드를 표준 6자리 체계로 일괄 수정할 것","교내 중복 활동명을 학년 위계가 드러나게 조정할 것"]},
  {no:6,cat:"관련 교과",q:"학교자율시간 편성이 관련 교과(군)에 대한 내용으로 적절한가? (창의적 체험활동 편성 불가)",phrases:["가장 유사한 관련 교과(군)를 지정하고 창의적 체험활동으로 편성하지 말 것","활동 내용과 관련 교과의 연계 근거를 명시할 것"]},
@@ -3881,16 +3881,94 @@ function jumpToFinding(f){
  });
 }
 function sentences(s){return s.split(/(?<=[다요음임])\.\s+|(?<=\.)\s+/).map(x=>x.trim()).filter(x=>x.length>4)}
-/* ================= 미평가 성취기준 대조 =================
-   평가계획 표 안의 코드는 PDF·한글 추출 과정에서 공백·줄바꿈으로 쪼개지거나
-   대괄호 없이, 약칭만으로, '01-01~03' 범위나 '01-01, 02, 03' 목록 축약으로
-   표기될 수 있다. 공백을 모두 제거한 텍스트에서 표기 변형을 정규화해 대조하고,
-   평가계획 구간은 '평가계획' 표제뿐 아니라 성취수준·평가 요소 등 표제와
-   평가표 머리행까지 넓혀 탐지한다. 구간을 찾지 못하면 미평가로 단정하지 않는다. */
+/* ================= 평가계획 서식·미평가 성취기준 대조 =================
+   변경된 정보공시 서식만 인정한다: 시기·단원명(교수·학습 내용)·평가 영역·
+   평가 요소·평가 방법·성취기준·성취수준(상·중·하) 7개 열. 이전 서식
+   (시기·성취기준·수업·평가 방법, 연계의 주안점·성취수준·방법)으로 작성했으면
+   본문에 새 서식 단어가 섞여 있어도 수정으로 지적한다. 반대로 바뀐 서식인데
+   추출 과정에서 머리행이 줄바꿈으로 쪼개져 '평가 평가 평가 / 영역 요소 방법'
+   처럼 흩어지거나 칸 구분자·가운뎃점이 열 이름 사이에 끼어도 머리행으로
+   인식해 오진하지 않는다. 평가계획 표 안의 코드는 공백·줄바꿈으로 쪼개지거나
+   대괄호 없이, 약칭만으로, 범위·목록 축약으로 표기될 수 있어 공백과 칸
+   구분자를 제거한 텍스트에서 표기 변형을 정규화해 대조한다. 구간을 찾지
+   못하면 미평가로 단정하지 않는다. */
 /* EVAL-CHECK-BEGIN */
 const EVAL_KEYWORDS=["평가계획","평가요소","평가영역","평가방법","성취수준","수행평가","과정중심평가","평가기준","단원평가","교과평가","평가개요","평가방향"];
+const EVAL_NEW_HEADS=["시기","단원명(교수·학습 내용)","평가 영역","평가 요소","평가 방법","성취기준","성취수준"];
+function evalCompact(s){return String(s).replace(/[\s|·ㆍ•・]+/g,"")}
+/* 짧은 머리행 구간 안에서 7개 열이 각각 확인되는지. '평가 영역'이 줄바꿈으로
+   '평가'와 '영역'으로 흩어져도 같은 구간 안에 두 낱말이 있으면 열로 인정한다. */
+function evalHeadPresent(winText){
+ const compact=evalCompact(winText);
+ const tokens=new Set(String(winText).match(/[가-힣]+|[A-Za-z]+|[◎○△]+/g)||[]);
+ const has=(...ws)=>ws.some(w=>tokens.has(w));
+ return [
+  compact.includes("시기")||compact.includes("평가시점"),
+  compact.includes("단원명")||compact.includes("교수학습내용")||(has("교수")&&has("학습")&&has("내용")),
+  compact.includes("평가영역")||(has("평가")&&has("영역")),
+  compact.includes("평가요소")||(has("평가")&&has("요소")),
+  compact.includes("평가방법")||compact.includes("평가도구")||(has("평가")&&has("방법")),
+  compact.includes("성취기준"),
+  compact.includes("성취수준")||compact.includes("도달수준")||
+    (has("상")&&has("중")&&has("하"))||(has("A")&&has("B")&&has("C"))||
+    (compact.includes("◎")&&compact.includes("△"))
+ ];
+}
+function evalOldMarker(compact){
+ return compact.includes("연계의주안점")||compact.includes("연계주안점")||
+   (compact.includes("수업평가방법")&&compact.includes("연계"));
+}
+function evalHeaderInfo(text,start){
+ const rawLines=String(text).slice(start).split("\n");
+ const lines=[];
+ for(const ln of rawLines){
+  if(lines.length>=4&&ln.trim().length<=40
+     &&/^(교재|지도교사|붙임|참고|부록|차시별|단원\s*지도|활동\s*계획서|학교운영위원장)/.test(ln.trim()))break;
+  lines.push(ln);
+  if(lines.length>=140)break;
+ }
+ const sectionCompact=evalCompact(lines.join("\n"));
+ /* 구간 전체에서 붙어 있는 열 이름: 열 단위로 추출돼 머리행이 본문 사이에
+    흩어진 PDF에서도 각 열 이름 자체는 한 덩어리로 남는다. */
+ const sectionPresent=[
+  sectionCompact.includes("시기")||sectionCompact.includes("평가시점"),
+  sectionCompact.includes("단원명")||sectionCompact.includes("교수학습내용"),
+  sectionCompact.includes("평가영역"),
+  sectionCompact.includes("평가요소"),
+  sectionCompact.includes("평가방법")||sectionCompact.includes("평가도구"),
+  sectionCompact.includes("성취기준"),
+  sectionCompact.includes("성취수준")||sectionCompact.includes("도달수준")
+ ];
+ /* 머리행 창: 짧은 줄 1~8개 안에서 열 이름이 모인 구간. PDF 줄바꿈으로
+    쪼개진 머리행과 칸마다 한 줄씩 추출된 머리행을 모두 잡되, 본문 행이
+    섞인 긴 창은 머리행으로 보지 않는다. */
+ let best={score:-1,present:[false,false,false,false,false,false,false],offset:0,size:99,oldInWindow:false};
+ const scanLines=Math.min(lines.length,70);
+ for(let i=0;i<scanLines;i++){
+  let win="";
+  for(let j=i;j<Math.min(scanLines,i+8);j++){
+   if(evalCompact(lines[j]).length>120)break;
+   win+=(j>i?"\n":"")+lines[j];
+   if(evalCompact(win).length>190)break;
+   const present=evalHeadPresent(win);
+   const score=present.filter(Boolean).length;
+   if(score>best.score||(score===best.score&&(j-i+1)<best.size))
+     best={score,present,offset:i,size:j-i+1,oldInWindow:evalOldMarker(evalCompact(win))};
+  }
+  if(best.score===7&&best.size===1)break;
+ }
+ const present=EVAL_NEW_HEADS.map((_,k)=>!!(best.present[k]||sectionPresent[k]));
+ return{
+  present:EVAL_NEW_HEADS.filter((_,k)=>present[k]),
+  missing:EVAL_NEW_HEADS.filter((_,k)=>!present[k]),
+  windowScore:Math.max(0,best.score),
+  windowOffset:best.offset,
+  oldInWindow:!!best.oldInWindow,
+  oldMarker:evalOldMarker(sectionCompact)
+ };
+}
 function findEvalSection(text){
- const lines=String(text).split("\n");let pos=0;
+ const lines=String(text).split("\n");let pos=0;const candidates=[];
  for(const line of lines){
   const start=pos;pos+=line.length+1;
   const compact=line.replace(/\s+/g,"");
@@ -3899,22 +3977,42 @@ function findEvalSection(text){
   const kwHits=EVAL_KEYWORDS.filter(k=>compact.includes(k)).length;
   const sentenceEnd=/(다|요|임|함)\.?$/.test(compact);
   /* 평가표 머리행: 평가 영역·평가 요소·성취수준 등 열 이름이 한 줄에 모인 경우 */
-  const isTableHeader=kwHits>=2&&compact.length<=90&&!sentenceEnd;
-  /* 표제 줄: 짧은 줄이 평가 관련 표제로 끝나거나 표제+표/안내/수립 등으로 끝나는 경우.
+  const isTableHeader=kwHits>=2&&compact.length<=110&&!sentenceEnd;
+  /* 표제 줄: 짧은 줄이 평가 관련 표제로 끝나는 경우. 괄호 안 부연을 떼면
+     표제로 끝나는 '나. 평가계획 (변경된 정보공시 서식)'도 표제다.
      '평가계획을 수립하여…' 같은 본문 문장 속 언급은 구간 시작으로 보지 않는다. */
-  const core=compact.replace(/[\])）〉」』.:：]+$/,"");
-  const isHeading=compact.length<=42&&!sentenceEnd&&(
+  const core=compact.replace(/\([^)]*\)/g,"").replace(/[\])）〉」』.:：]+$/,"");
+  const isHeading=!sentenceEnd&&compact.length<=60&&(
     core==="평가"||core==="평가영역"||core==="평가요소"||core==="평가방법"||
-    EVAL_KEYWORDS.some(k=>core.endsWith(k)||core.endsWith(k+"표")||core.endsWith(k+"안내")||core.endsWith(k+"수립")||core.endsWith(k+"운영")||core.endsWith(k+"방안"))
+    EVAL_KEYWORDS.some(k=>core.endsWith(k)||core.endsWith(k+"표")||core.endsWith(k+"안내")||core.endsWith(k+"수립")||core.endsWith(k+"운영")||core.endsWith(k+"방안"))||
+    (compact.includes("평가계획")&&compact.length<=48)
   );
-  if(isTableHeader||isHeading)return{start,heading:line.trim().slice(0,60)};
+  if(isTableHeader||isHeading)candidates.push({start,heading:line.trim().slice(0,60)});
  }
- return null;
+ if(!candidates.length)return null;
+ /* 목차·개요에서 먼저 언급된 '평가계획'이 아니라 실제 평가표가 있는 구간을
+    고른다: 머리행 열이 가장 많이 모이고 표제와 머리행이 가까운 후보 우선. */
+ let best=null;
+ candidates.forEach(c=>{
+  const info=evalHeaderInfo(text,c.start);
+  /* 머리행이 뚜렷한 후보를 먼저, 그다음 '평가계획' 표제 후보를 고른다.
+     열 단위 추출로 머리행이 흩어진 문서에서는 표제 후보가 stray한
+     '평가' 줄보다 실제 평가표에 가깝다. */
+  const key=[info.windowScore>=5?1:0,
+    c.heading.replace(/\s/g,"").includes("평가계획")?1:0,
+    info.windowScore,info.present.length,-info.windowOffset];
+  let better=!best;
+  if(best)for(let k=0;k<key.length;k++){
+    if(key[k]!==best.key[k]){better=key[k]>best.key[k];break}
+  }
+  if(better)best={start:c.start,heading:c.heading,info,key};
+ });
+ return best;
 }
 function findEvaluatedCodes(text,developed){
  const section=findEvalSection(text);
- const compactAll=String(text).replace(/\s+/g,"");
- const compactEval=section?String(text).slice(section.start).replace(/\s+/g,""):"";
+ const compactAll=String(text).replace(/[\s|]+/g,"");
+ const compactEval=section?String(text).slice(section.start).replace(/[\s|]+/g,""):"";
  const evaluated=new Set();
  const devInfo=(developed||[]).map(code=>{
   const core=String(code).replace(/[\[\]\s]/g,"");
@@ -3994,36 +4092,48 @@ function findEvaluatedCodes(text,developed){
    통과시키지 않고 각 수준마다 도달 정도를 서술한 문장이 있는지 확인한다.
    수준을 나누는 표기는 상·중·하든 A·B·C(a·b·c)든 우수·보통·미흡이든,
    특수문자 ◎·○·△(겹동그라미·동그라미·세모)나 ○○·○·△든 같은 3단계
-   구분으로 인정한다. 표기 차이만으로 오류로 보지 않는다. */
+   구분으로 인정한다. 표기 차이만으로 오류로 보지 않는다. 바뀐 서식에서는
+   상·중·하가 좁은 하위 열에 있어 추출 시 줄 중간에 오거나, 한 칸 안에
+   '상 서술 중 서술 하 서술'로 함께 들거나, 표기만 한곳에 모이고 서술이
+   옆 칸에 몰려 있을 수 있어 그 경우도 서술로 인정한다. */
 function levelDescriptors(text){
  const sets=[["상","중","하"],["A","B","C"],["우수","보통","미흡"],
    ["◎","○","△"],["○○","○","△"]];
  /* ◯·◉·▲ 같은 같은 모양의 다른 코드포인트도 같은 표기로 맞춘다 */
  const src=String(text).replace(/◯/g,"○").replace(/◉/g,"◎").replace(/▲/g,"△");
+ const escOf=lb=>lb.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
  let best=null;
  sets.forEach(labels=>{
   const found=new Set();
+  /* 세 표기가 모두 홀로 선 낱말로 나타나면 한 칸·줄 중간 표기도 인정한다.
+     '활동 중'처럼 한 표기만 우연히 나온 경우는 여기에 걸리지 않는다. */
+  const allStandalone=labels.every(lb=>
+    new RegExp("(?:^|[\\s|\\[(])"+escOf(lb)+"(?=[\\s:：.)\\]\\-–—|])","mi").test(src));
   labels.forEach(lb=>{
-   const esc=lb.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+   const esc=escOf(lb);
    const patterns=[
-    /* '상: 서술' '◎ | 서술' '(A) 서술'처럼 구분자 뒤에 서술이 붙은 경우 */
-    new RegExp("(?:^|[\\s|\\[(])"+esc+"\\s*(?:수준|등급)?\\s*(?:[:：.)\\]]|\\|)\\s*([^\\n|]{6,})","gmi"),
+    /* '상: 서술' '◎ | 서술' '(A) 서술' '상-서술'처럼 구분자 뒤에 서술이 붙은 경우 */
+    new RegExp("(?:^|[\\s|\\[(])"+esc+"\\s*(?:수준|등급)?\\s*(?:[:：.)\\]\\-–—]|\\|)\\s*([^\\n|]{6,})","gmi"),
     /* 줄 처음이나 표 칸 처음에서 '◎ 서술'처럼 띄어 쓴 경우 */
     new RegExp("(?:^|\\|)\\s*"+esc+"\\s+(?:수준\\s*)?([^\\n|]{8,})","gmi")
    ];
    /* 특수문자는 단어의 일부가 아니므로 '◎서술'처럼 붙여 써도 인정한다 */
    if(/^[◎○△]+$/.test(lb))
      patterns.push(new RegExp("(?:^|[\\s|\\[(])"+esc+"(?=[가-힣])([^\\n|]{10,})","gm"));
-   /* 한 칸 안에 '◎ 서술 ○ 서술 △ 서술'처럼 세 수준이 함께 든 경우:
-      칸 중간에 띄어 쓴 표기도 인정한다(특수문자·우수/보통/미흡만) */
-   if(/^[◎○△]+$/.test(lb)||/^(우수|보통|미흡)$/.test(lb))
-     patterns.push(new RegExp("(?:^|[\\s|])"+esc+"\\s+([^\\n|]{8,})","gm"));
+   /* 한 칸 안에 세 수준이 함께 든 경우 칸 중간에 띄어 쓴 표기도 인정한다:
+      '◎ 서술 ○ 서술 △ 서술', '상 서술 중 서술 하 서술', '상수준 서술' */
+   if(/^[◎○△]+$/.test(lb)||/^(우수|보통|미흡)$/.test(lb)||allStandalone){
+     patterns.push(new RegExp("(?:^|[\\s|])"+esc+"\\s*(?:수준|등급)\\s*[:：\\-–—]?\\s*([^\\n|]{10,})","gmi"));
+     patterns.push(new RegExp("(?:^|[\\s|])"+esc+"\\s+([^\\n|]{12,})","gmi"));
+   }
    for(const re of patterns){
      if(found.has(lb))break;
      for(const m of src.matchAll(re)){
        const d=m[1].trim();
        /* 머리행의 다른 수준 표기만 이어진 경우('◎ ○ △')는 서술이 아니다 */
        if(d.startsWith("/")||/^(상|중|하|A|B|C|우수|보통|미흡|◎|○|△)(\s|\/|$)/i.test(d))continue;
+       /* 조사로 시작하면 수준 표기가 아니라 문장 속 낱말이다('활동 중 관찰하여') */
+       if(/^(은|는|이|가|을|를|의|에|와|과|으로|로|도|만|에서|에게)\s/.test(d))continue;
        if(d.length>=12||!/^(상|중|하|A|B|C|우수|보통|미흡|◎|○|△|성취수준)$/i.test(d)){found.add(lb);break}
      }
    }
@@ -4031,6 +4141,24 @@ function levelDescriptors(text){
   const cand={labels,found:[...found],missing:labels.filter(x=>!found.has(x))};
   if(!best||cand.found.length>best.found.length)best=cand;
  });
+ /* 표기만 '상 중 하'로 모이고 서술이 옆 칸에 몰려 추출된 경우: 표기 묶음
+    수만큼 세 수준 서술 문장이 실제로 있는지로 판정한다. 성취기준 문장은
+    코드가 붙어 있어 세지 않는다. */
+ if(best&&best.found.length<3){
+  const descSegs=src.split(/(?<=[다요])\.\s*|\n/).map(x=>x.trim()).filter(x=>{
+    /* '성취수준 서술…'처럼 머리행 낱말이 서술 앞에 붙어 추출된 경우 머리행
+       낱말만 떼고 서술 문장인지 본다. 성취기준 문장은 코드가 붙어 제외한다. */
+    const cleaned=x.replace(/성취기준|성취수준|평가계획|평가영역|평가요소|평가방법|단원명|연계의\s*주안점/g,"");
+    return cleaned.replace(/[\s|]/g,"").length>=18&&/다$/.test(x.replace(/[.\s]+$/,""))&&
+      !/\[\d/.test(x)&&!/^[*※]/.test(x);
+  });
+  for(const labels of sets){
+   const clusterRe=new RegExp(labels.map(escOf).join("(?:\\s*[/|·ㆍ,]\\s*|\\s*)"),"gmi");
+   const clusters=[...src.matchAll(clusterRe)].length;
+   if(clusters>=1&&descSegs.length>=Math.max(3,3*clusters))
+     return{labels,found:[...labels],missing:[]};
+  }
+ }
  return best;
 }
 /* 참고 자료 기준 반영 원칙: 2027 전남 지침(과목=새 성취기준 개발, 활동=기존
@@ -4483,46 +4611,28 @@ function runDocScan(){
          evidence:`${midBestTxt} ${elemBestTxt}.`});
     }
   });
-  /* 4) 평가계획 정합성 — 구간 탐지를 넓히고 코드 표기 변형을 정규화해 대조한다.
-     평가계획 구간을 찾지 못하거나 구간 안에서 코드 표기를 전혀 인식하지 못하면
-     미평가로 단정하지 않고 확인 필요로 표시한다. */
+  /* 4) 평가계획 정합성 — 변경된 정보공시 서식(시기·단원명(교수·학습 내용)·
+     평가 영역·평가 요소·평가 방법·성취기준·성취수준 7개 열)만 인정한다.
+     이전 서식(시기·성취기준·수업·평가 방법, 연계의 주안점·성취수준·방법)
+     표기가 있으면 본문에 새 서식 단어가 섞여 있어도 수정으로 지적하고,
+     바뀐 서식 머리행이 추출 과정에서 쪼개진 경우는 오진하지 않는다.
+     평가계획 구간을 찾지 못하거나 구간 안에서 코드 표기를 전혀 인식하지
+     못하면 미평가로 단정하지 않고 확인 필요로 표시한다. */
   const developed=[...new Set(stdCodes.concat(oldCodes.map(p=>p.norm)))];
   const evalCheck=findEvaluatedCodes(text,developed);
   const evalIdx=evalCheck.section?evalCheck.section.start:-1;
   if(evalIdx>=0){
-    /* 7항목 검사는 문서 전체가 아니라 평가표 구간 안에서만 한다. 평가표제
-       이후 최대 60줄까지, 다음 큰 표제(교재·지도교사·붙임·차시계획 등)가
-       나오면 그 앞에서 끊는다. 본문 다른 곳의 단어 출현으로 열 누락을
-       통과시키지 않기 위함이다. */
-    const evalLines=text.slice(evalIdx).split("\n");
-    const tableLines=[];
-    for(const ln of evalLines){
-      if(tableLines.length>=4&&ln.trim().length<=40
-         &&/^(교재|지도교사|붙임|참고|부록|차시별|단원\s*지도|활동\s*계획서|학교운영위원장)/.test(ln.trim()))break;
-      tableLines.push(ln);
-      if(tableLines.length>=60)break;
-    }
-    const headsText=tableLines.join("\n").replace(/\s/g,"");
-    /* 동의어 표기도 같은 항목으로 인정한다: 평가 시기/시기/평가 시점,
-       환류/피드백(평가 방법·결과 활용 맥락), 도달 수준/성취수준 등.
-       성취수준 열은 상/중/하·A/B/C·우수/보통/미흡·◎/○/△·○○/○/△
-       어느 표기든 같은 3단계 구분으로 인정한다(칸 구분 '|' 포함). */
-    const headDefs=[
-      ["단원명",["단원명","교수학습내용","교수·학습내용"]],
-      ["평가 영역",["평가영역"]],
-      ["평가 요소",["평가요소"]],
-      ["시기",["평가시기","시기","평가시점","시점"]],
-      ["평가 방법",["평가방법","평가도구","환류","피드백"]],
-      ["성취기준",["성취기준"]],
-      ["성취수준",["성취수준","도달수준","상/중/하","상중하","상|중|하",
-        "A/B/C","a/b/c","A|B|C","우수/보통/미흡","우수|보통|미흡",
-        "◎/○/△","◎○△","◎|○|△","○○/○/△","○○|○|△"]]
-    ];
-    const missing=headDefs.filter(([,syns])=>!syns.some(x=>headsText.includes(x.replace(/\s/g,"")))).map(([h])=>h);
-    if(missing.length>=2)
-      F(3,"변경 전 평가계획 서식 사용",`평가표 구간에서 변경된 서식의 필수 열(${headDefs.map(([h])=>h).join(", ")}) 중 ‘${missing.join(", ")}’ ${missing.length}개 항목이 확인되지 않습니다. 단원명(교수·학습 내용)·평가 영역·평가 요소·시기·평가 방법·성취기준·3단계 성취수준(상/중/하·A/B/C·◎/○/△ 등 표기는 무방) 7개 열 서식으로 교체하고, 평가 영역은 내용 영역과 일치시키십시오.`,{doc:doc.name});
+    const evalInfo=evalCheck.section.info||evalHeaderInfo(text,evalIdx);
+    const missing=evalInfo.missing;
+    const newHeadsTxt=EVAL_NEW_HEADS.join("·");
+    if(evalInfo.oldMarker&&(evalInfo.windowScore<7||evalInfo.oldInWindow))
+      F(3,"변경 전 평가계획 서식 사용",`평가계획이 이전 서식(시기·성취기준·수업·평가 방법, 연계의 주안점·성취수준·방법)으로 작성되어 있습니다. 변경된 정보공시 서식인 ${newHeadsTxt} 7개 열로 교체하십시오.${missing.length?` 현재 표에서 확인되지 않는 변경 서식 열은 ‘${missing.join(", ")}’입니다.`:""} 평가 영역은 내용 영역과 일치시키고, 성취수준은 상·중·하 3단계로 서술하십시오.`,{doc:doc.name,search:"평가계획"});
+    else if(missing.length>=2)
+      F(3,"변경된 평가계획 서식 열 누락",`평가표에서 변경된 정보공시 서식의 필수 열(${newHeadsTxt}) 중 ‘${missing.join(", ")}’ ${missing.length}개 열이 확인되지 않습니다${evalInfo.present.length?` (확인된 열: ${evalInfo.present.join(", ")})`:""}. ${newHeadsTxt} 7개 열 서식으로 교체하고, 평가 영역은 내용 영역과 일치시키십시오.`,{doc:doc.name,search:"평가계획"});
     else if(missing.length===1)
-      F(3,"평가계획 서식 항목 1개 확인",`평가표 구간에서 필수 열 중 ‘${missing[0]}’ 항목만 확인되지 않습니다. 표 머리행 표기(동의어·줄바꿈 포함)를 원문에서 확인하고, 실제로 누락된 열이면 7개 열 서식에 맞게 보완하십시오.`,{doc:doc.name,level:"warn",search:"평가"});
+      F(3,"평가계획 서식 열 1개 확인",`평가표에서 변경된 서식의 필수 열 중 ‘${missing[0]}’ 열만 확인되지 않습니다 (확인된 열: ${evalInfo.present.join(", ")}). 표 머리행 표기를 원문에서 확인하고, 실제로 누락된 열이면 ${newHeadsTxt} 7개 열 서식에 맞게 보완하십시오.`,{doc:doc.name,level:"warn",search:"평가"});
+    else if(evalInfo.oldMarker||evalOldMarker(evalCompact(text)))
+      F(3,"이전 평가계획 서식 표기 함께 확인",`변경된 서식(${newHeadsTxt} 7개 열)은 확인되나, 문서에 이전 서식의 ‘수업·평가 방법, 연계의 주안점’ 표기도 함께 있습니다. 이전 서식 표가 남아 있으면 삭제하고 변경된 서식만 남기십시오.`,{doc:doc.name,level:"warn",search:"연계의 주안점"});
     const unevaluated=developed.filter(c=>!evalCheck.evaluated.has(c));
     if(developed.length&&unevaluated.length){
       if(evalCheck.evaluated.size===0&&!evalCheck.codeTokens)
@@ -4531,7 +4641,7 @@ function runDocScan(){
         F(3,"미평가 성취기준 누락",`개발된 성취기준 중 평가계획에 반영되지 않은 코드가 있습니다: ${unevaluated.join(", ")}. 모든 성취기준이 평가계획에 포함되도록 보완하십시오.${evalCheck.evaluated.size?` (평가계획에서 확인된 코드: ${[...evalCheck.evaluated].join(", ")})`:""}`,{doc:doc.name});
     }
   }else if(developed.length||/성취기준/.test(text)){
-    F(3,"평가계획 구간 확인 필요",`문서에서 평가계획·성취수준·평가 요소 등 평가계획 표제를 찾지 못해 미평가 성취기준 여부를 단정하지 않았습니다. 변경된 평가 서식(단원명·평가 영역·평가 요소·시기·평가 방법·성취기준·3단계 성취수준 7개 열)으로 평가계획이 포함되어 있는지 원문에서 직접 확인하십시오.`,{doc:doc.name,level:"warn"});
+    F(3,"평가계획 구간 확인 필요",`문서에서 평가계획·성취수준·평가 요소 등 평가계획 표제를 찾지 못해 미평가 성취기준 여부를 단정하지 않았습니다. 변경된 정보공시 서식(시기·단원명(교수·학습 내용)·평가 영역·평가 요소·평가 방법·성취기준·성취수준 7개 열)으로 평가계획이 포함되어 있는지 원문에서 직접 확인하십시오.`,{doc:doc.name,level:"warn"});
   }
   /* 차시별 지도계획: 총 차시 정합성, 최소 10차시, 학습주제 탐구 질문,
      비고의 교수·학습 방법·학생 주도 탐구 전략. 표 추출이 불완전할 수 있어
@@ -4575,11 +4685,14 @@ function runDocScan(){
   if(evalIdx>=0){
     const evalText2=text.slice(evalIdx);
     const contentAreaNames=[...new Set(lines.map(l=>{
-      const m=l.match(/^(?:내용\s*)?영역\s*[:：]\s*([^|]{2,24})$/);
-      return m?m[1].trim().replace(/\s+/g," "):"";
+      const m=l.match(/^(?:내용\s*)?영역\s*[:：|]\s*([^|]{2,24})/);
+      const name=m?m[1].trim().replace(/\s+/g," "):"";
+      return /^(핵심아이디어|지식|과정|가치|성취기준)/.test(name)?"":name;
     }).filter(Boolean))];
+    /* 띄어쓰기·칸 구분 차이만으로 불일치로 보지 않는다('생태 이해'='생태이해') */
+    const evalCompact2=evalText2.replace(/[\s|·ㆍ()]/g,"");
     if(contentAreaNames.length&&/평가\s*영역/.test(evalText2)
-       &&!contentAreaNames.some(n=>evalText2.replace(/\s+/g," ").includes(n)))
+       &&!contentAreaNames.some(n=>evalCompact2.includes(n.replace(/[\s|·ㆍ()]/g,""))))
       F(3,"평가 영역과 내용 영역 일치 확인",`평가 영역은 내용 체계표의 내용 영역(‘${contentAreaNames.join(", ")}’)과 동일하게 설정하는 것이 원칙입니다. 평가계획 구간에서 내용 영역명이 확인되지 않으니 일치 여부를 확인하십시오.`,{doc:doc.name,level:"warn"});
     const lv=levelDescriptors(evalText2);
     if(lv.found.length<3){
@@ -4596,7 +4709,7 @@ function runDocScan(){
     if(!/학기|\d+\s*월|\d+\s*차시|단원\s*종료|수시|상시|평가\s*시기|평가\s*시점/.test(evalText2))evalGaps.push("구체적인 평가 시기");
     if(!/환류|피드백|결과\s*활용|보정|재지도/.test(evalText2))evalGaps.push("평가 결과 환류(피드백) 계획");
     if(evalGaps.length)
-      F(3,"평가계획 구체화 확인",`평가계획은 단원명·평가 영역·평가 요소·시기·평가 방법·성취기준·3단계 성취수준 7항목을 갖추고, 평가 요소와 방법을 NEIS 세부능력 및 특기사항에 기재할 수 있게 구체화하는 것이 설계 참고 기준입니다. 평가계획 구간에서 ‘${evalGaps.join(", ")}’이(가) 확인되지 않으니 원문에서 확인하십시오.`,{doc:doc.name,level:"warn",search:"평가"});
+      F(3,"평가계획 구체화 확인",`평가계획은 시기·단원명(교수·학습 내용)·평가 영역·평가 요소·평가 방법·성취기준·성취수준 7개 열을 갖추고, 평가 요소와 방법을 NEIS 세부능력 및 특기사항에 기재할 수 있게 구체화하는 것이 설계 참고 기준입니다. 평가계획 구간에서 ‘${evalGaps.join(", ")}’이(가) 확인되지 않으니 원문에서 확인하십시오.`,{doc:doc.name,level:"warn",search:"평가"});
   }
   /* 서식 1 필수 항목 스캔 (계획서로 보이는 문서만) */
   if(isPlanDoc){
