@@ -2054,6 +2054,65 @@ function stmtScoreEvidence(m){
  const p=x=>Math.round(x*100)+"%";
  return `종합 유사도 ${p(m.score)} = 내용어 코사인 ${p(m.cos)}×0.45 + 포함률 조화평균 ${p(m.contF1)}×0.35(국가 문장 재현율 ${p(m.cont)}, 학교 문장 중 공통 비중 ${p(m.prec)}) + 글자 겹침 ${p(m.dice)}×0.20`;
 }
+/* 문장 띄우기·줄바꿈 정규화: 표 칸이 '|'로 나뉘거나(PDF·한글 추출) 문장이
+   다음 줄로 넘어가거나, 종결 부분이 '한 다'·'수 있 다'처럼 띄어 써 있어도
+   한 문장으로 이어 보고, 종결 판정은 공백을 제거한 뒤 한다. 첫 조각만 보고
+   종결어미 오류로 표시하는 오진을 막기 위함이다. */
+function compactKo(s){return String(s||"").replace(/[\s\u00a0\u200b\ufeff]+/g,"")}
+function stripSentenceTail(s){
+ return compactKo(s).replace(/[.!?。…·,;:)\]」』”’"']+$/,"");
+}
+function sentenceClosed(s){
+ const c=compactKo(s).replace(/[)\]」』”’"']+$/,"");
+ return /[.!?。…]$/.test(c)||/(다|요)$/.test(stripSentenceTail(s));
+}
+function firstCellSegment(s){
+ const parts=String(s||"").split("|").map(x=>x.trim()).filter(Boolean);
+ return parts.length?parts[0]:"";
+}
+/* 다음 줄·다음 칸이 앞 문장의 이어짐인지: 새 코드·표제·범주명·성취수준
+   서술이 시작되면 이어 붙이지 않는다. */
+function isContinuationLine(line){
+ const t=String(line||"").trim();
+ if(!t)return false;
+ if(findRawCodes(t).length)return false;
+ const c=compactKo(t);
+ if(/^(핵심아이디어|성취기준|내용체계|총괄목표|세부목표|평가계획|평가영역|평가요소|평가방법|성취수준|차시별|단원명|지식이해|과정기능|가치태도|붙임|교재|지도교사)/.test(c))return false;
+ if(/^(상|중|하|A|B|C|우수|보통|미흡|◎|○○|○|△)\s*(수준|등급)?\s*[:：.)\]]/i.test(t))return false;
+ const labelHits=["핵심아이디어","지식이해","과정기능","가치태도","성취기준","평가영역","평가요소","성취수준","단원명"]
+   .filter(k=>c.includes(k)).length;
+ if(labelHits>=2)return false;
+ return true;
+}
+/* 표 행에서 라벨 뒤 칸들을 문장이 닫힐 때까지 이어 붙인다. 코드 칸과 문장
+   칸이 나뉜 행('[코드] | 문장 | 비고')에서도 문장 칸을 찾는다. */
+function joinCellSegments(text){
+ const parts=String(text||"").split("|").map(x=>x.trim()).filter(Boolean);
+ if(!parts.length)return "";
+ let out=parts[0].replace(/^[:：·\-\s]+/,"").trim();
+ for(let i=1;i<parts.length&&!sentenceClosed(out);i++){
+  if(!isContinuationLine(parts[i]))break;
+  if(/^[\d\s.,~\-–—]+$/.test(parts[i]))break; /* 시수·차시 숫자 칸 */
+  out=(out+" "+parts[i]).trim();
+ }
+ return out;
+}
+/* 줄바꿈으로 끊긴 문장을 닫힐 때까지 다음 줄과 이어 붙인다(최대 4줄).
+   allowEmpty인 경우에만 라벨만 있는 줄의 다음 줄 문장까지 가져온다.
+   코드만 있는 행 뒤의 평가·차시 설명을 성취기준으로 오인하지 않기 위함이다. */
+function joinContinuation(lines,idx,text,maxLines,allowEmpty){
+ let out=String(text||"").trim(),used=0;
+ while((out||allowEmpty)&&!sentenceClosed(out)&&used<(maxLines||4)&&idx+1+used<lines.length){
+  const next=lines[idx+1+used];
+  if(!isContinuationLine(next))break;
+  const seg=firstCellSegment(next);
+  if(!seg)break;
+  out=(out?out+" ":"")+seg;
+  used++;
+  if(compactKo(out).length>400)break;
+ }
+ return out.trim();
+}
 /* 문서에서 학교가 개발한 성취기준 문장을 코드 뒤 문장 단위로 추출한다.
    코드가 줄 중간에 있어도 잡고, 한 줄에 코드가 여럿이면 코드별로 나눈다.
    국가교육과정 인용 코드와, 평가계획 표에서 코드만 반복된 경우는 제외하며,
@@ -2067,19 +2126,18 @@ function extractSchoolStatements(lines){
    if(p.kind==="nat"||NAT_CODE_SET.has(p.norm.replace(/[\[\]\s]/g,""))
       ||MID_CODE_SET.has(p.norm.replace(/[\[\]\s]/g,"")))return;
    const end=mi+1<matches.length?matches[mi+1].index:line.length;
-   let seg=line.slice(m.index+m[0].length,end).split("|")[0].trim()
-     .replace(/^[:：·\-\s]+/,"").trim();
-   /* 줄바꿈으로 문장이 끊긴 경우 다음 줄을 이어 붙인다 */
-   if(seg.length<40&&!/(다|요)\.?$/.test(seg)&&lines[li+1]
-      &&!findRawCodes(lines[li+1]).length
-      &&!/평가|핵심\s*아이디어|성취수준/.test(lines[li+1]))
-    seg=(seg+" "+lines[li+1].split("|")[0].trim()).trim();
+   let seg=joinCellSegments(line.slice(m.index+m[0].length,end));
+   /* 코드 뒤 칸이 성취수준 표기·차시 숫자뿐이면 이 행에 성취기준 문장이
+      없는 것(평가·차시 표의 코드 반복)이므로 문장으로 보지 않는다 */
+   if(/^(상|중|하|A|B|C|우수|보통|미흡|◎|○|△)(\s|[:：.)\]]|$)/i.test(seg)
+      ||/^\d[\d\s~\-–—,]*?(차시|시간|월|주)(\s|$)/.test(seg))return;
+   seg=joinContinuation(lines,li,seg,4);
    /* 성취기준은 한 문장이므로, 뒤에 붙은 성취수준 서술 등은 첫 문장까지만 남긴다 */
-   seg=seg.split(/\s+(상|중|하)\s*[:：]/)[0].trim();
+   seg=seg.split(/\s+(?:(?:상|중|하|A|B|C|우수|보통|미흡|◎|○○|○|△)\s*(?:수준|등급)?\s*[:：]|(?:◎|○○|△)\s*(?=[가-힣]))/i)[0].trim();
    const sentEnd=seg.search(/\.\s/);
    if(sentEnd>=12)seg=seg.slice(0,sentEnd+1).trim();
-   if(seg.replace(/\s/g,"").length<12||stmtTokens(seg).length<3)return;
-   const key=seg.replace(/\s/g,"");
+   if(compactKo(seg).length<12||stmtTokens(seg).length<3)return;
+   const key=compactKo(seg);
    if(seen.has(key))return;
    seen.add(key);
    out.push({code:p.norm,text:seg});
@@ -2228,6 +2286,9 @@ function runHoursCheck(){
   source:src,
   singleYearGrades:allSheets.filter(x=>x.singleYearHalf).map(x=>({grade:x.grade,filledYear:x.filledYear})),
   fallbackGrades:allSheets.filter(x=>x.autoFallback).map(x=>x.grade),
+  mergedGrades:allSheets.filter(x=>x.mergedLabelUsed||x.mergedYearSpan||x.mergedAutoUnknown).map(x=>x.grade),
+  mergedUncertainGrades:allSheets.filter(x=>x.mergedYearSpan||x.mergedAutoUnknown).map(x=>x.grade),
+  mergedBlocks:src==="doc"?(state.docHours.mergedBlocks||0):0,
   files:src==="xlsx"?[...new Set(Object.values(state.sheetData||{}).map(s=>s.file))]:src==="doc"?state.docs.map(d=>d.name):[],
   grades:src==="xlsx"?allSheets.map(s=>s.grade).sort((a,b)=>a-b)
         :src==="doc"?[...new Set([...(state.docHours.grades||[]).filter(inScopeGrade),...acts.map(a=>a.grade)])].sort((a,b)=>a-b):[],
@@ -2399,6 +2460,9 @@ function runHoursCheck(){
      BAD(12,`${g}학년 시수편성 점검표 시트는 시수 칸이 모두 비어 있는 미작성 시트로 편성 내용 자체가 작성되지 않은 상태이므로, ${g}학년 학교자율시간 편성을 작성해 제출할 필요가 있음.`);
    else if(!GROUPS[gk].grades.some(x=>allSheetGrades.includes(x)))
      BAD(12,`탑재된 시수편성 점검표에서 ${GROUPS[gk].label} 시수표가 확인되지 않아 ${g}학년 학교자율시간 편성 여부를 확인할 수 없으므로, 2027학년도 3~6학년 전 학년 편성 내역을 제출할 필요가 있음.`);
+   else if(Object.values(state.sheetData||{}).some(s=>s&&s.gk===gk&&!s.blank&&(s.mergedYearSpan||s.mergedAutoUnknown)))
+     /* 병합 칸에 차년도·학교자율시간 배분이 함께 들어 있으면 미편성으로 확정하지 않는다 */
+     WARN(12,`${GROUPS[gk].label} 시수표는 병합된 시수 칸에 차년도·학교자율시간 배분이 함께 들어 있어 ${g}학년 편성 여부를 확정할 수 없으므로, 원본 시수표에서 병합 칸의 배분을 확인할 필요가 있음.`);
    else
      BAD(12,`${GROUPS[gk].label} 시수표의 ${yearTxt} 열에 ${g}학년 학교자율시간 편성 내역이 없어 2027학년도 전 학년 편성 의무를 충족하지 못하므로, ${g}학년에 1개 학기 이상 학교자율시간을 편성할 필요가 있음.`);
   });
@@ -2468,6 +2532,8 @@ function renderHoursReport(){
    ${(hoursMeta.excludedGrades||[]).length?`<p class="hb-note">검토 학년으로 선택하지 않은 ${hoursMeta.excludedGrades.map(g=>g+"학년").join(", ")} 시트는 연번 7~11 점검에서 제외했으며, 연번 12 전 학년 편성 여부만 학년군별 시수표(1차·2차년도)로 확인했습니다.</p>`:""}
    ${(hoursMeta.singleYearGrades||[]).length?`<p class="hb-note">${hoursMeta.singleYearGrades.map(x=>x.grade+"학년("+x.filledYear+"만 입력)").join(", ")} 시트는 한 차년도만 입력되어 있어 시수 반토막 오진을 막기 위해 범위·감축·체육·예술 판정을 <strong>확인 필요</strong>로 표시했습니다.</p>`:""}
    ${(hoursMeta.fallbackGrades||[]).length?`<p class="hb-note">${hoursMeta.fallbackGrades.map(g=>g+"학년").join(", ")} 시트는 아래 요약표(학교자율시간1·2 행)가 비어 있어, 교과별 학교자율시간 행에서 활동 내역을 추출해 점검했습니다.</p>`:""}
+   ${(hoursMeta.mergedGrades||[]).length?`<p class="hb-note">${hoursMeta.mergedGrades.map(g=>g+"학년").join(", ")} 시트는 병합된 칸을 병합 범위 전체로 펼쳐 읽었으며, 병합 칸의 숫자는 한 번만 합산했습니다.${(hoursMeta.mergedUncertainGrades||[]).length?" 차년도·고시/자율 배분이 병합 칸에 함께 들어 있는 부분은 확정하지 않고 확인 필요로 표시했습니다.":""}</p>`:""}
+   ${hoursMeta.mergedBlocks?`<p class="hb-note">문서 편성표에서 병합된 교과 칸 ${hoursMeta.mergedBlocks}개를 행별로 펼쳐, 고시과목 행과 학교자율시간 행의 시수를 직접 합산했습니다.</p>`:""}
    ${extra?`<p class="hb-note">관련 교과(연번 6) 지적 ${extra}건은 3단계 체크리스트 판정과 4단계 의견서 출력에 반영되어 있습니다.</p>`:""}
   </div>
   <div class="verdict-grid">${hoursReport.map(r=>`
@@ -2631,7 +2697,11 @@ $("#btnPasteClear").addEventListener("click",()=>{$("#pasteText").value="";$("#p
    엑셀 서식의 합계 셀(E열 편성시수 합계, Q열 학년군 합계, 교과 소계, 총시수, 학교자율시간 총합,
    R열 이상유무)은 합계 수식이 적용되지 않은 채 표기만 될 수 있으므로 읽지도, 대조하지도 않는다.
    각 행의 시수도 합계 수식 셀(F열)에 기대지 않고 학기별 입력 셀(G~J열: 1차년도 1·2학기,
-   2차년도 1·2학기)을 직접 더해 구하며, 학기별 입력이 없을 때만 F열 값을 쓴다. */
+   2차년도 1·2학기)을 직접 더해 구하며, 학기별 입력이 없을 때만 F열 값을 쓴다.
+   병합 칸은 병합 범위 전체로 펼쳐 읽는다. 활동명·교과명 같은 라벨은 덮인 행에서도
+   원본 칸 값을 이어받고, 숫자 칸은 원본 위치에서 한 번만 합산한다. 다만 숫자 병합이
+   차년도 경계(G·H열↔I·J열)나 고시과목/학교자율시간 행 경계를 걸치면 배분을 확정할
+   수 없으므로, 미편성으로 오진하지 않고 확인 필요로 표시한다. */
 async function parseXlsx(file){
  if(!window.XLSX)throw new Error("SheetJS 라이브러리를 불러오지 못했습니다.");
  const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
@@ -2660,6 +2730,20 @@ async function parseXlsx(file){
   const cell=(r,c)=>{const v=raw(r,c);return v&&v.v!==undefined&&v.v!==""?v.v:""};
   const cellNum=(r,c)=>{const v=cell(r,c);if(v===""||v===null)return null;
     const n=typeof v==="number"?v:parseFloat(String(v).replace(/[^0-9.\-]/g,""));return isFinite(n)?n:null};
+  /* 병합 범위(ws["!merges"]): 라벨은 덮인 칸에서도 원본 값을 이어받고,
+     숫자는 원본 칸에서 한 번만 읽어 중복 합산을 막는다 */
+  const merges=ws["!merges"]||[];
+  const mergeAt=(r,c)=>merges.find(m=>r-1>=m.s.r&&r-1<=m.e.r&&c-1>=m.s.c&&c-1<=m.e.c);
+  let mergedLabelUsed=false;
+  const labelCell=(r,c)=>{
+    const m=mergeAt(r,c);
+    if(m&&(m.s.r!==r-1||m.s.c!==c-1)){
+      const v=cell(m.s.r+1,m.s.c+1);
+      if(v!=="")mergedLabelUsed=true;
+      return v;
+    }
+    return cell(r,c);
+  };
   /* 한 행의 시수: 학기별 입력 셀(G~J열)이 있으면 직접 합산하고, 없을 때만 F열 값을 쓴다 */
   const rowHours=r=>{
     const sem=[7,8,9,10].map(c=>cellNum(r,c));
@@ -2675,9 +2759,25 @@ async function parseXlsx(file){
   const compRows=map.flatMap(x=>x.comps.map(([,r])=>r)).concat([creativeRow]);
   compRows.forEach(r=>{[0,1,2].forEach(k=>{inputSum+=Math.abs(rowHours(r+k).value)})});
   autoRows.forEach(r=>{[7,8,9,10].forEach(c=>{inputSum+=Math.abs(cellNum(r,c)||0)})});
-  const autoNames=autoRows.map(r=>String(cell(r,2)||cell(r,3)||"").trim());
+  const autoNames=autoRows.map(r=>String(labelCell(r,2)||labelCell(r,3)||"").trim());
   const isGenericName=n=>!n||/^학교자율시간\s*[12]?$/.test(n.replace(/\s/g,""));
   const blank=inputSum===0&&autoNames.every(isGenericName);
+  /* 숫자 병합이 배분 경계를 걸치는지 감지한다. 합계 자체는 한 번만 세어 맞지만,
+     차년도 배분이나 고시/자율 배분을 확정할 수 없어 미편성 오진을 막아야 한다. */
+  let mergedYearSpan=false,mergedAutoUnknown=false;
+  const autoRowSet=new Set([...autoRows,...compRows.flatMap(r=>[r+1,r+2])]);
+  merges.forEach(m=>{
+    const rows=[],cols=[];
+    for(let r=m.s.r+1;r<=m.e.r+1;r++)rows.push(r);
+    for(let c=m.s.c+1;c<=m.e.c+1;c++)cols.push(c);
+    if(!cols.some(c=>c>=6&&c<=10))return;
+    const originVal=cellNum(m.s.r+1,m.s.c+1);
+    if(originVal===null||originVal===0)return;
+    if(rows.some(r=>autoRowSet.has(r))
+      &&cols.some(c=>c>=7&&c<=8)&&cols.some(c=>c>=9&&c<=10))mergedYearSpan=true;
+    if(compRows.some(cr=>rows.includes(cr)&&(rows.includes(cr+1)||rows.includes(cr+2))))
+      mergedAutoUnknown=true;
+  });
   /* 교과 한 세트: 고시과목(R) + 학교자율시간1(R+1) + 학교자율시간2(R+2) */
   const parseComp=(name,r)=>{
    const reg=rowHours(r),a1=rowHours(r+1),a2=rowHours(r+2);
@@ -2725,13 +2825,13 @@ async function parseXlsx(file){
    const hasYearInput=years.some(([,s1,s2])=>s1+s2>0);
    years.forEach(([yearLabel,sem1,sem2])=>{
      if(blank||sem1+sem2<=0)return;
-     const colA=String(cell(r,1)||"").trim();
+     const colA=String(labelCell(r,1)||"").trim();
      const subjGuess=SUBJECT_OPTS.find(x=>colA.includes(x)||nm.includes(x));
      sheetActs.push({grade,yearLabel,name:isGenericName(nm)?"":nm,
        subject:subjGuess||"국어",sem1:sem1||"",sem2:sem2||""});
    });
    if(!blank&&!hasYearInput&&!isGenericName(nm)){
-     const colA=String(cell(r,1)||"").trim();
+     const colA=String(labelCell(r,1)||"").trim();
      const subjGuess=SUBJECT_OPTS.find(x=>colA.includes(x)||nm.includes(x));
      sheetActs.push({grade,name:nm,subject:subjGuess||"국어",sem1:"",sem2:""});
    }
@@ -2746,7 +2846,7 @@ async function parseXlsx(file){
     compList.forEach(({subject,row})=>{
       [1,2].forEach(slot=>{
         const r=row+slot;
-        const nameRaw=String(cell(r,2)||cell(r,3)||"").trim();
+        const nameRaw=String(labelCell(r,2)||labelCell(r,3)||"").trim();
         const name=(isGenericName(nameRaw)||SUBJECT_OPTS.includes(nameRaw)||nameRaw===subject)?"":nameRaw;
         [["1차년도",cellNum(r,7)||0,cellNum(r,8)||0],
          ["2차년도",cellNum(r,9)||0,cellNum(r,10)||0]].forEach(([yearLabel,sem1,sem2])=>{
@@ -2762,7 +2862,7 @@ async function parseXlsx(file){
   }
   state.sheetData[grade]={grade,gk,file:file.name,sheetName:sn,blank,
     subjects,creative,subtotal:subtotalComputed,grand:grandComputed,autoComputed,
-    singleYearHalf,filledYear,autoFallback};
+    singleYearHalf,filledYear,autoFallback,mergedLabelUsed,mergedYearSpan,mergedAutoUnknown};
   if(sheetActs.length)
     state.activities=state.activities.filter(a=>a.grade!==grade).concat(sheetActs);
   /* 구버전 저장 호환용 학년군 집계 */
@@ -2783,12 +2883,19 @@ async function parseXlsx(file){
    PDF로 변환한 파일은 표 숫자가 열 단위로 뒤섞여 추출될 수 있으므로,
    기준시수와 증감범위(하한~상한) 숫자를 먼저 걷어내고 학년군 합계 값을
    우선 근거로 삼는다. 합계 후보가 여럿이라 확정할 수 없으면 uncertain으로
-   표시해 연번 판정에서 '수정'이 아닌 '확인 필요'로 안내한다. */
+   표시해 연번 판정에서 '수정'이 아닌 '확인 필요'로 안내한다.
+   병합 칸 처리 원칙: 교과명·기준시수·합계 칸이 고시과목 행과 학교자율시간
+   행에 걸쳐 세로로 병합된 표는 병합 칸을 한 행으로 보지 않는다. HWPX·DOCX는
+   파싱 단계에서 병합 범위를 행마다 펼쳐(라벨은 반복, 숫자는 한 번만) 넘기고,
+   여기서는 같은 교과의 [고시과목 행 + 학교자율시간1·2 행]을 한 블록으로 모아
+   행 시수를 직접 합산한다. PDF처럼 병합 라벨이 한 줄에만 찍히는 경우도
+   구분 행(고시과목/학교자율시간1·2)이 직전 교과를 이어받아 같은 블록에 붙는다. */
 function extractDocHours(docs){
  docs=docs||state.docs;
  const subjectTotals={g34:{},g56:{}},subjectDetails={g34:{},g56:{}};
  const compTotals={g34:{},g56:{}},compDetails={g34:{},g56:{}};
  const gradeTotals={},grandTotals={},activities=[],grades=new Set();
+ let mergedBlockCount=0; /* 병합 행 블록을 직접 합산해 확정한 교과 수(안내 문구용) */
  const KEYWORDS=[
   ["창의적 체험활동",204],["사회/도덕",272],["과학/실과",340],["음악/미술",272],
   ["국어",408],["수학",272],["체육",204],["영어",null],["과학",204],
@@ -2801,18 +2908,17 @@ function extractDocHours(docs){
  const GROUP_NAMES=["국어","사회/도덕","수학","과학/실과","체육","음악/미술","영어","창의적 체험활동"];
  const rangeOf=(name,base)=>[(name==="체육"||name==="음악/미술")?base:Math.ceil(base*.8),Math.floor(base*1.2)];
  const plausible=(n,base)=>n>=Math.ceil(base*.55)&&n<=Math.floor(base*1.45);
- const detailScore=d=>(d.regular!==null&&d.regular!==undefined?4:0)+(d.uncertain?0:2)+(d.estimated?0:1);
+ /* 병합 행 블록을 직접 합산한 값은 한 행에서 추정한 값보다 우선한다 */
+ const detailScore=d=>(d.regular!==null&&d.regular!==undefined?4:0)+(d.uncertain?0:2)+(d.estimated?0:1)+(d.merged?1:0);
  function store(map,detMap,gk,name,detail){
    const cur=detMap[gk][name];
    if(cur&&detailScore(cur)>=detailScore(detail))return;
    detMap[gk][name]=detail;map[gk][name]=detail.total;
  }
- /* 행 숫자열에서 편성시수(학년군 합계)를 골라낸다.
-    nums: 교과명 뒤에 등장한 숫자들(기준·범위 포함 가능) */
- function parseRowNumbers(nums,base,name,opts){
-   opts=opts||{};
+ /* 행 숫자열에서 기준시수와 증감범위(하한~상한) 숫자를 걷어낸다.
+    병합된 기준시수 칸 값은 블록 첫 행에만 나타나므로 그 행에서만 제거된다. */
+ function stripBaseRange(nums,base,name){
    nums=nums.filter(n=>isFinite(n)&&n>=0&&n<=3000&&!(n>=2015&&n<=2035));
-   if(!nums.length)return null;
    const [lo,hi]=rangeOf(name,base);
    /* 증감범위 하한~상한 쌍 제거. 지침 기준과 다른 범위가 적힌 서식도
       하한:상한 비율(0.8:1.2)로 알아보고 걷어내되, 기준이 지침과 다르면
@@ -2829,6 +2935,16 @@ function extractDocHours(docs){
    const hadRange=rest.length!==nums.length;
    if(rest[0]===base&&(rest.length>1||hadRange))rest=rest.slice(1);
    else if(hadRange){const bi=rest.indexOf(base);if(bi>=0)rest.splice(bi,1)}
+   return{rest,rangeMismatch,hadRange,nums};
+ }
+ /* 행 숫자열에서 편성시수(학년군 합계)를 골라낸다.
+    nums: 교과명 뒤에 등장한 숫자들(기준·범위 포함 가능) */
+ function parseRowNumbers(nums,base,name,opts){
+   opts=opts||{};
+   const stripped=stripBaseRange(nums,base,name);
+   nums=stripped.nums;
+   if(!nums.length)return null;
+   const rest=stripped.rest,rangeMismatch=stripped.rangeMismatch,hadRange=stripped.hadRange;
    if(!rest.length)return null;
    /* 고시과목+학교자율시간=편성시수 형태 */
    if(rest.length>=3&&plausible(rest[0],base)&&rest[1]+rest[2]===rest[0]&&rest[2]<=100)
@@ -2864,16 +2980,225 @@ function extractDocHours(docs){
    /* 합계 열은 보통 맨 뒤: 마지막 후보를 쓰되 불확실로 표시 */
    return{total:uniq[uniq.length-1],uncertain:true};
  }
+ /* 구분 행(고시과목/학교자율시간1·2) 하나의 대표 시수를 골라낸다.
+    병합된 합계 칸 값은 블록 중 한 행에만 나타나므로, 그 값을 행 시수와
+    분리해 mergedTotal로 돌려주고 행 시수끼리만 합산하게 한다.
+    totalColVal: 머리행 합계 열 위치로 확인된 병합 합계 값(있을 때만) */
+ function blockRowValue(nums,base,name,totalColVal){
+   let mergedTotal=(totalColVal!==null&&totalColVal!==undefined)?totalColVal:null;
+   let rest=nums.filter(n=>isFinite(n)&&n>=0&&n<=3000&&!(n>=2015&&n<=2035));
+   if(mergedTotal!==null){const i=rest.indexOf(mergedTotal);if(i>=0)rest.splice(i,1)}
+   const stripped=stripBaseRange(rest,base,name);
+   rest=stripped.rest;
+   if(!rest.length)return{value:null,mergedTotal,certain:true};
+   if(rest.every(n=>n===0))return{value:0,mergedTotal,certain:true};
+   const sum=a=>a.reduce((s,n)=>s+n,0);
+   /* [행합계, 학기·차년도 부분...] 행합계가 부분합과 일치 */
+   if(rest.length>=2&&rest[0]>0&&rest[0]===sum(rest.slice(1)))
+     return{value:rest[0],mergedTotal,certain:true};
+   /* [병합 합계, 행합계, 부분...] 병합 합계 칸이 이 행에 찍힌 형태 */
+   if(rest.length>=3&&rest[1]>0&&rest[1]===sum(rest.slice(2))&&rest[0]>rest[1])
+     return{value:rest[1],mergedTotal:mergedTotal!==null?mergedTotal:rest[0],certain:true};
+   if(rest.length===1)return{value:rest[0],mergedTotal,certain:true};
+   if(rest.length===2){
+     /* 학기·차년도 두 칸의 부분합인 형태가 표준이다 */
+     if(rest[0]<=base*.75&&rest[1]<=base*.75)
+       return{value:rest[0]+rest[1],mergedTotal,certain:true};
+     /* [행합계, 자율·증감 열]로 보고 첫 값을 쓰되 확정하지 않는다 */
+     if(rest[0]>=rest[1]&&rest[1]<=100)
+       return{value:rest[0],mergedTotal,certain:false};
+     return{value:rest[0]+rest[1],mergedTotal,certain:false};
+   }
+   /* 학기×차년도 네 칸 등 작은 부분값들의 합 */
+   if(rest.length>=4&&rest.every(n=>n<=base*.4)&&sum(rest)>0)
+     return{value:sum(rest),mergedTotal,certain:false};
+   /* [부분..., 행합계] 합계 열이 맨 뒤인 형태 */
+   if(rest[rest.length-1]===sum(rest.slice(0,-1))&&rest[rest.length-1]>0)
+     return{value:rest[rest.length-1],mergedTotal,certain:true};
+   if(rest.length===3&&rest.every(n=>n<=base*.4)&&sum(rest)>0)
+     return{value:sum(rest),mergedTotal,certain:false};
+   /* [행합계, 비율·증감 등 작은 열...] 첫 값을 쓰되 확정하지 않는다 */
+   if(rest[0]>0&&rest.slice(1).every(n=>n<=rest[0]*.6))
+     return{value:rest[0],mergedTotal,certain:false};
+   return{value:null,mergedTotal,certain:false};
+ }
  const numsIn=str=>[...String(str).matchAll(/-?\d{1,4}(?:,\d{3})?/g)].map(m=>num(m[0]));
+ /* 셀 단위 행(병합을 펼친 HWPX·DOCX 표, 붙여넣은 표)인지와 순수 숫자 셀 판정 */
+ const splitCells=line=>/[|\t]/.test(line)?line.split(/[|\t]/).map(c=>c.trim()):null;
+ const cellNumVal=c=>/^-?[\d,]+(\.\d+)?\s*(시간|차시)?$/.test(String(c).trim())?num(c):null;
+ const kindOfLabel=s=>{
+   const t=String(s).replace(/\s/g,"");
+   if(/^(고시과목|고시)$/.test(t))return"regular";
+   if(/^(학교자율시간|자율시간)1$/.test(t))return"auto1";
+   if(/^(학교자율시간|자율시간)2$/.test(t))return"auto2";
+   if(/^(학교자율시간|자율시간)$/.test(t))return"auto";
+   return null;
+ };
  docs.forEach(doc=>{
   const text=doc.text,lines=text.split("\n").map(l=>l.trim()).filter(Boolean);
   let curGrade=doc.grade||null;
   let curGk=curGrade?(curGrade<=4?"g34":"g56"):null;
   if(curGrade)grades.add(curGrade);
   let header=null; /* 편성표 머리행 열 구성 */
-  /* PDF 추출에서 여러 교과 행이 한 줄로 붙은 경우 교과명 위치에서 나눈다 */
+  /* 병합 행 블록: 같은 교과의 고시과목 행과 학교자율시간 행을 모아 직접 합산한다 */
+  const blocks=new Map();
+  let pendingOrphans=[],lastSubject=null;
+  const blockKey=info=>info.gk+"|"+info.groupName+"|"+(info.grade||"");
+  function blockSlotFree(info,kind){
+    const b=blocks.get(blockKey(info));if(!b)return true;
+    if(kind==="regular")return!b.regular;
+    if(kind==="auto1"||kind==="auto2")return!b.auto.some(r=>r.kind===kind);
+    return b.auto.length<2;
+  }
+  function flushBlock(key){
+    const b=blocks.get(key);if(!b)return;blocks.delete(key);
+    let regular=b.regular;
+    if(!regular&&b.pending&&b.auto.length)regular=b.pending;
+    const rows=[regular,...b.auto].filter(Boolean);
+    /* 병합 합계 칸 값 후보: 머리행 합계 열 값은 한 행에만 있을 때만 병합 합계로 본다
+       (모든 행에 있으면 행합계 열이므로 대조하지 않는다) */
+    const heurMerged=rows.filter(r=>!r.mergedFromCol&&r.mergedTotal!==null&&r.mergedTotal!==undefined).map(r=>r.mergedTotal);
+    const colMerged=rows.filter(r=>r.mergedFromCol&&r.mergedTotal!==null&&r.mergedTotal!==undefined).map(r=>r.mergedTotal);
+    const mergedCandidates=[...heurMerged,...(colMerged.length===1?colMerged:[])];
+    const storeBlock=detail=>{
+      if(b.isGroup)store(subjectTotals,subjectDetails,b.gk,b.groupName,detail);
+      else store(compTotals,compDetails,b.gk,b.groupName,detail);
+      mergedBlockCount++;
+    };
+    if(regular&&b.auto.length&&regular.value!==null
+      &&b.auto.every(r=>r.value!==null||r.empty)){
+      const auto=b.auto.reduce((s,r)=>s+(r.value||0),0),total=regular.value+auto;
+      const uncertain=rows.some(r=>!r.certain||(r.kind==="pending"&&r.value>=b.base))
+        ||(mergedCandidates.length>0&&!mergedCandidates.includes(total));
+      if(plausible(total,b.base)){
+        storeBlock({total,regular:regular.value,auto,uncertain:uncertain||undefined,merged:true});
+        return;
+      }
+      if(b.grade&&total>=b.base*.35&&total<=b.base*.65){
+        /* 학년 단위 편성표의 블록 합산: 학년별로 모아 학년군 합계로 환산한다.
+           고시 행만으로 먼저 잡힌 학년 시수보다 블록 합산값을 우선한다. */
+        gradeTotals[b.grade]=gradeTotals[b.grade]||{};
+        const cur=gradeTotals[b.grade][b.groupName];
+        if(!cur||!cur.fromBlock)
+          gradeTotals[b.grade][b.groupName]={total,base:b.base,gk:b.gk,isGroup:b.isGroup,fromBlock:true};
+        mergedBlockCount++;
+        return;
+      }
+      /* 직접 합산이 비정상 범위면 병합 합계 칸 값으로 보완하되 확인 필요로 표시한다 */
+      const cand=mergedCandidates.find(v=>plausible(v,b.base));
+      if(cand!==undefined)
+        storeBlock({total:cand,regular:regular.value,
+          auto:cand-regular.value>=0?cand-regular.value:auto,uncertain:true,merged:true});
+      return;
+    }
+    const lone=regular||b.pending;
+    if(lone&&!b.auto.length&&lone.value!==null&&b.grade
+      &&lone.value>=b.base*.35&&lone.value<=b.base*.65){
+      /* 자율 행이 없는 학년 단위 표는 고시 행 시수를 학년 시수로 남긴다 */
+      gradeTotals[b.grade]=gradeTotals[b.grade]||{};
+      if(gradeTotals[b.grade][b.groupName]===undefined)
+        gradeTotals[b.grade][b.groupName]={total:lone.value,base:b.base,gk:b.gk,isGroup:b.isGroup};
+      return;
+    }
+    if(!regular&&b.auto.length&&b.auto.every(r=>r.value!==null||r.empty)){
+      /* 고시과목 행을 읽지 못했어도 병합 합계 칸 값이 있으면 그 값으로 보완한다 */
+      const cand=mergedCandidates.find(v=>plausible(v,b.base));
+      if(cand!==undefined){
+        const auto=b.auto.reduce((s,r)=>s+(r.value||0),0);
+        storeBlock({total:cand,regular:cand-auto>=0?cand-auto:null,auto,uncertain:true,merged:true});
+      }
+    }
+  }
+  function flushAllBlocks(){[...blocks.keys()].forEach(flushBlock);pendingOrphans=[];lastSubject=null}
+  /* 구분 행 하나의 대표 시수: 머리행 열 위치(합계 열·학기 열)를 우선 쓰고,
+     없으면 순수 숫자 셀(활동명 속 숫자 제외)이나 행 숫자열에서 골라낸다 */
+  function rowValueFor(info,line,cells){
+    let totalColVal=null,semSum=null;
+    if(cells&&header){
+      if(header.totalIdx>=0&&cells[header.totalIdx]!==undefined)
+        totalColVal=cellNumVal(cells[header.totalIdx]);
+      if(header.semIdxs&&header.semIdxs.length>=2){
+        const vals=header.semIdxs.map(i=>cells[i]!==undefined?cellNumVal(cells[i]):null)
+          .filter(v=>v!==null);
+        if(vals.length)semSum=vals.reduce((s,v)=>s+v,0);
+      }
+    }
+    if(semSum!==null)
+      return{value:semSum,mergedTotal:totalColVal,mergedFromCol:totalColVal!==null,certain:true,empty:false};
+    let bnums;
+    if(cells){
+      const subjIdx=cells.findIndex(c=>c===info.kw||c.includes(info.kw));
+      const kindIdx=cells.findIndex(c=>kindOfLabel(c)
+        ||/^(고시과목|학교자율시간[12]?|자율시간[12]?)/.test(c.replace(/\s/g,"")));
+      const startIdx=Math.max(subjIdx,kindIdx);
+      bnums=cells.slice(startIdx+1).map(cellNumVal).filter(v=>v!==null);
+    }else{
+      const stripped=line.replace(/학교자율시간(?:[12](?!\d)|\s[12](?=\s|$))/g,"학교자율시간")
+        .replace(/자율시간(?:[12](?!\d)|\s[12](?=\s|$))/g,"자율시간");
+      const p=stripped.indexOf(info.kw);
+      bnums=p>=0?numsIn(stripped.slice(p+info.kw.length)):numsIn(stripped);
+      if(!bnums.length)bnums=numsIn(stripped);
+    }
+    if(!bnums.length)
+      return{value:null,mergedTotal:totalColVal,mergedFromCol:totalColVal!==null,certain:true,empty:true};
+    const rv=blockRowValue(bnums,info.base,info.kw,totalColVal);
+    rv.mergedFromCol=totalColVal!==null;rv.empty=false;
+    /* 합계 열 값밖에 없는 행은 그 값이 곧 행 시수이다 */
+    if(rv.value===null&&totalColVal!==null){
+      const restNums=bnums.slice();const ti=restNums.indexOf(totalColVal);
+      if(ti>=0)restNums.splice(ti,1);
+      if(!stripBaseRange(restNums,info.base,info.kw).rest.length)
+        return{value:totalColVal,mergedTotal:null,mergedFromCol:false,certain:true,empty:false};
+    }
+    return rv;
+  }
+  function addBlockRow(info,kind,line,cells){
+    const key=blockKey(info);
+    let b=blocks.get(key);
+    if(!b){b={...info,regular:null,pending:null,auto:[]};blocks.set(key,b)}
+    const entry={kind,...rowValueFor(info,line,cells)};
+    if(kind==="regular"||kind==="auto1"||kind==="auto2"){
+      const existing=kind==="regular"?b.regular:b.auto.find(r=>r.kind===kind);
+      if(existing){
+        if(existing.value!==null&&existing.value===entry.value)return b;
+        /* 같은 구분 행이 다시 나오면 다음 표가 시작된 것으로 보고 앞 블록을 확정한다 */
+        flushBlock(key);
+        b={...info,regular:null,pending:null,auto:[]};blocks.set(key,b);
+      }
+    }
+    if(kind==="regular")b.regular=entry;
+    else if(kind==="pending"){if(!b.pending&&!b.regular)b.pending=entry}
+    else b.auto.push(entry);
+    return b;
+  }
+  function attachPendingOrphans(info,li){
+    pendingOrphans=pendingOrphans.filter(o=>{
+      if(li-o.li>3)return false;
+      if(blockSlotFree(info,o.kind)){addBlockRow(info,o.kind,o.line,o.cells);return false}
+      return true;
+    });
+  }
+  /* PDF 추출에서 여러 교과 행이 한 줄로 붙은 경우 교과명 위치에서 나눈다.
+     셀 단위 행은 병합을 펼친 구조이므로 나누지 않되, 숫자 셀 뒤에 교과명 셀이
+     다시 나오는 나란히 놓인 두 표만 분리한다. */
   const splitLines=[];
   lines.forEach(line=>{
+    const cells=splitCells(line);
+    if(cells&&cells.length>1){
+      const segs=[];let cur=[],curHasSubject=false,curHasNum=false;
+      cells.forEach(c=>{
+        const isSubj=KEYWORDS.some(([kw])=>c===kw);
+        if(isSubj&&curHasSubject&&curHasNum){
+          segs.push(cur);cur=[];curHasSubject=false;curHasNum=false;
+        }
+        cur.push(c);
+        if(isSubj)curHasSubject=true;
+        if(cellNumVal(c)!==null)curHasNum=true;
+      });
+      if(cur.length)segs.push(cur);
+      segs.forEach(s=>splitLines.push(s.join(" | ")));
+      return;
+    }
     const hits=[];
     KEYWORDS.forEach(([kw])=>{
       let from=0;
@@ -2906,20 +3231,29 @@ function extractDocHours(docs){
   };
   lines.forEach((line,li)=>{
    const compact=line.replace(/\s/g,"");
-   /* 학년·학년군 문맥 갱신 (표제·짧은 줄에서만) */
+   /* 학년·학년군 문맥 갱신 (표제·짧은 줄에서만). 표가 바뀌면 앞 블록을 확정한다 */
+   const prevGrade=curGrade,prevGk=curGk;
    if(/3\s*[,·~\-]\s*4\s*학년군/.test(line))curGk="g34";
    else if(/5\s*[,·~\-]\s*6\s*학년군/.test(line))curGk="g56";
    const headGrade=line.match(/^\s*\[?\s*([3-6])\s*학년(?!\s*군)/)
      ||(compact.length<=40?line.match(/([3-6])\s*학년\s*(?:교육과정|편성표|시수|학교자율시간)/):null);
    if(headGrade){curGrade=+headGrade[1];curGk=curGrade<=4?"g34":"g56";grades.add(curGrade)}
-   /* 편성표 머리행 인식 */
+   if((curGrade!==prevGrade||curGk!==prevGk)&&blocks.size)flushAllBlocks();
+   else if(curGrade!==prevGrade||curGk!==prevGk){pendingOrphans=[];lastSubject=null}
+   /* 편성표 머리행 인식. 합계 열과 학기 열 위치를 기억해 병합 합계 칸 값과
+      학기 부분합을 구분한다. 배당·증감 열이 섞인 서식은 열 위치를 쓰지 않는다. */
    const headerTerms=["기준","증감범위","편성시수","고시과목","학교자율시간","학년배당","시수구분","1학기","2학기","합계","총계","교과","영역","배당","운영시수","연간"]
      .filter(t=>compact.includes(t)).length;
    if(headerTerms>=3&&!/^\d/.test(compact)){
+     const hCells=line.split(/[|\t]/).map(c=>c.trim());
+     const totalIdx=hCells.findIndex(c=>/합계|총계|편성시수|학년군.*시수|연간.*시수/.test(c.replace(/\s/g,""))&&!/기준/.test(c));
+     let semIdxs=hCells.map((c,i)=>/학기|차년도/.test(c)?i:-1).filter(i=>i>=0&&i!==totalIdx);
+     if(semIdxs.length>4||hCells.some(c=>/배당|증감/.test(c)))semIdxs=[];
      header={breakdown:/고시/.test(compact),semesters:compact.includes("1학기")&&compact.includes("2학기"),
-       cells:line.split("|").map(c=>c.trim())};
+       cells:hCells,totalIdx,semIdxs};
      if(compact.includes("3~4학년군")||compact.includes("3·4학년군"))curGk="g34";
      if(compact.includes("5~6학년군")||compact.includes("5·6학년군"))curGk="g56";
+     lastSubject=null;pendingOrphans=[];
      return;
    }
    /* 총시수·소계 행 */
@@ -2940,6 +3274,7 @@ function extractDocHours(docs){
        if(detail&&!detail.gradeUnit&&grandTotals[gk]===undefined&&!isSub)
          grandTotals[gk]=detail.total;
      });
+     lastSubject=null;pendingOrphans=[];
      return;
    }
    /* 학교자율시간 합계 행: 학기별 시수 추출 */
@@ -2957,21 +3292,56 @@ function extractDocHours(docs){
      }
      return;
    }
+   /* 교과명 없는 구분 행: 병합된 교과 칸이 한 줄에만 찍힌 경우(PDF 등)이므로
+      직전 교과 블록에 붙인다. 직전 블록의 같은 구분 자리가 이미 차 있으면
+      다음 교과의 행으로 보고 잠시 보관했다가 다음 교과 행에 붙인다. */
+   const cells=splitCells(line);
+   const kindCellIdx=cells?cells.findIndex(c=>kindOfLabel(c)):-1;
+   const orphanKind=(kindCellIdx>=0&&(kindCellIdx===0||cells.slice(0,kindCellIdx).every(c=>!c)))
+     ?kindOfLabel(cells[kindCellIdx])
+     :(!cells?kindOfLabel((line.trim().match(/^(고시과목|학교자율시간\s*[12]?|자율시간\s*[12]?)(?=\s|$)/)||[])[1]||""):null);
+   const hasSubjectToken=cells
+     ?cells.some(c=>KEYWORDS.some(([kw])=>c===kw))
+     :KEYWORDS.some(([kw])=>new RegExp("(^|\\s)"+kw.replace("/","\\/")+"(\\s|$)").test(line));
+   if(orphanKind&&!/합계|총합/.test(compact)&&!hasSubjectToken){
+     if(lastSubject&&li-lastSubject.li<=8&&blockSlotFree(lastSubject,orphanKind)){
+       addBlockRow(lastSubject,orphanKind,line,cells);
+       lastSubject.li=li;
+     }else pendingOrphans.push({kind:orphanKind,line,cells,li});
+     return;
+   }
+   /* 교과군 칸과 개별 교과 칸이 함께 있는 행은 개별 교과 블록으로 읽는다 */
+   const COMP_GROUP={"사회":"사회/도덕","도덕":"사회/도덕","음악":"음악/미술","미술":"음악/미술","과학":"과학/실과","실과":"과학/실과"};
+   const compCell=cells?cells.find(c=>COMP_GROUP[c]&&cells.includes(COMP_GROUP[c])):null;
    /* 교과 행 */
    for(const [kw,base0] of [...KEYWORDS].sort((a,b)=>b[0].length-a[0].length)){
-    const pos=line.indexOf(kw);if(pos<0||pos>22)continue;
-    if(kw==="과학"&&(line.includes("과학/실과")||line.includes("과학·실과")))continue;
-    if((kw==="사회"||kw==="도덕")&&(line.includes("사회/도덕")||line.includes("사회·도덕")))continue;
-    if((kw==="음악"||kw==="미술")&&(line.includes("음악/미술")||line.includes("음악·미술")))continue;
+    let pos=line.indexOf(kw);
+    /* 개별 교과명은 교과군 이름 안(사회/도덕의 도덕)에도 들어 있으므로 뒤쪽 칸을 본다 */
+    if(compCell===kw){
+      const gp=line.indexOf(COMP_GROUP[kw]);
+      const p2=line.indexOf(kw,gp+COMP_GROUP[kw].length);
+      if(p2>=0)pos=p2;
+    }
+    if(pos<0||pos>22)continue;
+    if(compCell&&kw===COMP_GROUP[compCell])continue;
+    if(kw==="과학"&&(line.includes("과학/실과")||line.includes("과학·실과"))&&compCell!=="과학")continue;
+    if((kw==="사회"||kw==="도덕")&&(line.includes("사회/도덕")||line.includes("사회·도덕"))&&compCell!==kw)continue;
+    if((kw==="음악"||kw==="미술")&&(line.includes("음악/미술")||line.includes("음악·미술"))&&compCell!==kw)continue;
     if(kw==="창체"&&line.includes("창의적"))continue;
     const before=line.slice(0,pos).replace(/[\s|·\-–—:：()[\]]/g,"");
     if(before&&!/^[3-6]학년$/.test(before)&&!/^\d+$/.test(before)
-      &&!/^(교과|교과군|영역|구분|과목)$/.test(before))continue;
+      &&!/^(교과|교과군|영역|구분|과목)$/.test(before)
+      &&!/^(고시과목|학교자율시간[12]?|자율시간[12]?)$/.test(before)
+      &&!(compCell===kw&&before===COMP_GROUP[kw]))continue;
     let gk=curGk;
     if(kw==="과학/실과"||kw==="과학·실과"||kw==="실과")gk="g56";
-    if(kw==="과학"&&gk==="g56")continue; /* 5·6학년군은 과학/실과로 본다 */
-    let nums=numsIn(line.slice(pos+kw.length));
-    if(!nums.length&&pos>0)nums=numsIn(line.slice(0,pos)); /* 숫자가 교과명 앞에 온 열 뒤섞임 */
+    if(kw==="과학"&&gk==="g56"&&compCell!=="과학")continue; /* 5·6학년군은 과학/실과로 본다 */
+    /* 구분 라벨의 숫자(학교자율시간1의 1)는 시수가 아니므로 걷어내고 읽는다 */
+    const lineNoKind=line.replace(/학교자율시간(?:[12](?!\d)|\s[12](?=\s|$))/g,"학교자율시간")
+      .replace(/자율시간(?:[12](?!\d)|\s[12](?=\s|$))/g,"자율시간");
+    const pos2=lineNoKind.indexOf(kw);
+    let nums=numsIn(lineNoKind.slice(pos2+kw.length));
+    if(!nums.length&&pos2>0)nums=numsIn(lineNoKind.slice(0,pos2)); /* 숫자가 교과명 앞에 온 열 뒤섞임 */
     /* 교과명만 있는 줄: 뒤따르는 숫자 줄들을 행 숫자로 본다 (셀 단위 추출·열 뒤섞임) */
     if(!nums.length&&compact===kw.replace(/\s/g,"")){
       for(let k=1;k<=14&&li+k<lines.length;k++){
@@ -2981,7 +3351,6 @@ function extractDocHours(docs){
         else break;
       }
     }
-    if(!nums.length)continue;
     /* 기준·범위 숫자로 학년군 추정 (영어 136=3·4학년군, 204=5·6학년군 등) */
     let base=base0;
     if(kw==="영어"){
@@ -2989,8 +3358,37 @@ function extractDocHours(docs){
       if(nums.includes(204)||nums.includes(164))gk=gk||"g56";
       base=gk==="g56"?204:136;
     }
+    const groupName=ALIAS[kw]||kw;
+    const isGroup=GROUP_NAMES.includes(groupName)||(kw==="과학"&&gk==="g34");
+    const info={kw,base,gk,groupName,isGroup,grade:curGrade};
+    if(!nums.length){
+      /* 교과명만 있는 줄은 뒤 구분 행이 이어받을 교과로 기억한다 */
+      const subjectOnly=compact===kw.replace(/\s/g,"")
+        ||(cells&&cells.includes(kw)&&cells.length<=3&&cells.every(c=>cellNumVal(c)===null));
+      if(subjectOnly&&gk){attachPendingOrphans(info,li);lastSubject={...info,li};break}
+      continue;
+    }
     if(!gk)continue;
     if(/기준\s*시수|기준시수/.test(line)&&!/편성|합계|증감/.test(line)&&nums.length===1&&nums[0]===base)continue;
+    /* 구분 행 판정: 셀 라벨을 우선 보고, 없으면 교과명 바로 뒤 라벨을 본다 */
+    let kind=null;
+    if(cells){
+      const kc=cells.find(c=>kindOfLabel(c)
+        ||/^(고시과목|학교자율시간[12]?|자율시간[12]?)/.test(c.replace(/\s/g,"")));
+      if(kc)kind=kindOfLabel(kc)
+        ||kindOfLabel(kc.replace(/\s/g,"").match(/^(고시과목|학교자율시간[12]?|자율시간[12]?)/)[1]);
+    }
+    if(!kind){
+      const km=line.slice(pos).match(/(고시과목|학교자율시간(?:[12](?!\d)|\s[12](?=\s|$))?|자율시간(?:[12](?!\d)|\s[12](?=\s|$))?)/);
+      if(km&&line.indexOf(km[1],pos)<=pos+kw.length+16)kind=kindOfLabel(km[1]);
+    }
+    if(kind&&/합계|총합/.test(compact))kind=null;
+    let blockAdded=false;
+    if(kind){
+      attachPendingOrphans(info,li);
+      addBlockRow(info,kind,line,cells);
+      blockAdded=true;
+    }
     let detail=null;
     const semPair=line.match(/1\s*학기[^0-9\n]{0,10}(\d{2,3})[^\n]{0,24}?2\s*학기[^0-9\n]{0,10}(\d{2,3})/);
     if(semPair&&!nums.includes(base)){
@@ -2999,22 +3397,35 @@ function extractDocHours(docs){
       else if(curGrade&&sum>=base*.35&&sum<=base*.65)detail={total:sum,gradeUnit:true};
     }
     if(!detail)detail=parseRowNumbers(nums,base,kw,{grade:curGrade,breakdown:header&&header.breakdown});
-    if(!detail)continue;
-    const groupName=ALIAS[kw]||kw;
-    const isGroup=GROUP_NAMES.includes(groupName)||(kw==="과학"&&gk==="g34");
+    if(!kind&&!(detail&&detail.auto>0)&&(!/기준/.test(line)||/편성|합계/.test(line))){
+      /* 구분 라벨 없는 교과 행은 뒤에 학교자율시간 행이 붙을 때 고시과목 행으로
+         합산할 수 있도록 보관한다. 자율 시수까지 이미 들어 있는 한 행짜리
+         편성 행은 중복 합산을 막기 위해 보관하지 않는다. */
+      const rv=rowValueFor(info,line,cells);
+      if(rv.value!==null&&(plausible(rv.value,base)||(rv.value>=base*.35&&rv.value<=base*.65))){
+        attachPendingOrphans(info,li);
+        addBlockRow(info,"pending",line,cells);
+        blockAdded=true;
+      }
+    }
+    if(blockAdded)lastSubject={...info,li};
+    if(!detail){if(blockAdded)break;continue}
     if(detail.gradeUnit){
       /* 학년 단위 편성표: 학년별로 모아 학년군 합계로 환산 */
-      if(!curGrade)continue;
+      if(!curGrade){if(blockAdded)break;continue}
       gradeTotals[curGrade]=gradeTotals[curGrade]||{};
       if(gradeTotals[curGrade][groupName]===undefined)
         gradeTotals[curGrade][groupName]={total:detail.total,base,gk,isGroup};
+      if(blockAdded)break;
       continue;
     }
     if(isGroup)store(subjectTotals,subjectDetails,gk,groupName,detail);
     else store(compTotals,compDetails,gk,groupName,detail);
+    lastSubject={...info,li};
     break;
    }
   });
+  flushAllBlocks();
   /* 활동 운영 정보 (서식 1: 활동명·편성 교과·지도 학년/학기/시수) */
   const actName=field(["활동명","과목명"]);
   const relRaw=field(["편성\\s*교과","관련\\s*교과"]);
@@ -3105,8 +3516,31 @@ function extractDocHours(docs){
    return true;
  });
  const subjCount=Object.values(subjectTotals).reduce((s,t)=>s+Object.keys(t).length,0);
- return {activities:finalActs,subjectTotals,subjectDetails,grandTotals,
+ return {activities:finalActs,subjectTotals,subjectDetails,grandTotals,mergedBlocks:mergedBlockCount,
    grades:[...grades].sort((a,b)=>a-b),extracted:{subjects:subjCount}};
+}
+/* --- 표 병합 칸 펼치기 (HWPX·DOCX 공통) ---
+   병합 칸은 덮는 모든 행·열에 걸쳐 있는 칸으로 펼쳐 행마다 한 줄로 만든다.
+   교과명 같은 라벨은 덮는 행마다 반복해 각 행이 교과 맥락을 잃지 않게 하고,
+   숫자 칸은 처음 행에만 남겨 합산에서 두 번 세지 않으며, 빈 자리표시자로
+   열 위치를 유지한다. 병합 칸을 한 행으로 보면 고시과목 행만 읽히고
+   학교자율시간 행 시수가 합산에서 빠지는 오류가 생긴다. */
+function tableLines(cells){
+ if(!cells.length)return[];
+ const maxR=Math.max(...cells.map(x=>x.r+(x.rowSpan||1)-1));
+ const maxC=Math.max(...cells.map(x=>x.c+(x.colSpan||1)-1));
+ const grid=Array.from({length:maxR+1},()=>Array(maxC+1).fill(""));
+ const isNum=t=>/^-?[\d,]+(\.\d+)?\s*(시간|차시)?$/.test(String(t).trim());
+ cells.forEach(x=>{
+   for(let r=x.r;r<x.r+(x.rowSpan||1);r++)
+     for(let c=x.c;c<x.c+(x.colSpan||1);c++)
+       grid[r][c]=(r===x.r&&c===x.c)?x.text:(isNum(x.text)?"":x.text);
+ });
+ return grid.map(row=>{
+   const cs=row.slice();
+   while(cs.length&&!cs[cs.length-1])cs.pop();
+   return cs.join(" | ").replace(/\s+/g," ").trim();
+ }).filter(l=>l.replace(/[|\s]/g,""));
 }
 /* --- hwpx: zip 해제 후 section XML --- */
 async function parseHwpx(file){
@@ -3117,25 +3551,82 @@ async function parseHwpx(file){
  let out=[];
  const paraText=p=>[...p.getElementsByTagName("*")]
    .filter(e=>e.localName==="t").map(e=>e.textContent).join("").trim();
+ /* 표 밖 텍스트만 모은다. 표는 문단 안에 들어 있는 경우가 많아, 문단 전체를
+    한 줄로 읽으면 표 전체가 한 행으로 뭉개져 시수 합산을 읽을 수 없다. */
+ const textOutsideTbl=node=>{
+   let buf=[];
+   const visit=e=>{
+     for(const ch of e.children||[]){
+       if(ch.localName==="tbl")continue;
+       if(ch.localName==="t")buf.push(ch.textContent);
+       else visit(ch);
+     }
+   };
+   visit(node);
+   return buf.join("").replace(/\s+/g," ").trim();
+ };
+ const topTbls=node=>{
+   const found=[];
+   const visit=e=>{
+     for(const ch of e.children||[]){
+       if(ch.localName==="tbl")found.push(ch);
+       else visit(ch);
+     }
+   };
+   visit(node);
+   return found;
+ };
  const cellText=tc=>{
    const ps=[...tc.children].filter(e=>e.localName==="subList")
      .flatMap(sl=>[...sl.children].filter(e=>e.localName==="p"));
    const list=ps.length?ps:[...tc.getElementsByTagName("*")].filter(e=>e.localName==="p");
-   return list.map(paraText).filter(Boolean).join(" ");
+   return list.map(p=>textOutsideTbl(p)).filter(Boolean).join(" ");
  };
- /* 표는 행 단위로 셀을 ' | '로 이어 한 줄로 만든다. 편성표의 교과 행·합계 행을
-    그대로 읽어 교과별 시수와 학기 정보를 추출하기 위함이다. */
+ /* cellAddr(행·열 위치)와 cellSpan(병합 범위)으로 표 격자를 복원한다.
+    병합에 덮인 칸은 XML에 따로 나오지 않으므로 위치 정보가 있어야 펼칠 수 있다. */
+ const emitTable=tbl=>{
+   const cells=[],nested=[];
+   let fallbackR=0;
+   [...tbl.children].filter(e=>e.localName==="tr").forEach(tr=>{
+     let cursorC=0;
+     [...tr.children].filter(e=>e.localName==="tc").forEach(tc=>{
+       const addr=[...tc.children].find(e=>e.localName==="cellAddr");
+       const span=[...tc.children].find(e=>e.localName==="cellSpan");
+       const c=addr?parseInt(addr.getAttribute("colAddr"),10):cursorC;
+       const r=addr?parseInt(addr.getAttribute("rowAddr"),10):fallbackR;
+       const colSpan=span?Math.max(1,parseInt(span.getAttribute("colSpan"),10)||1):1;
+       const rowSpan=span?Math.max(1,parseInt(span.getAttribute("rowSpan"),10)||1):1;
+       cells.push({text:cellText(tc),
+         r:Number.isFinite(r)?r:fallbackR,c:Number.isFinite(c)?c:cursorC,rowSpan,colSpan});
+       cursorC=(Number.isFinite(c)?c:cursorC)+colSpan;
+       nested.push(...topTbls(tc));
+     });
+     fallbackR++;
+   });
+   out.push(...tableLines(cells));
+   nested.forEach(emitTable);
+ };
  const walk=node=>{
    for(const child of node.children||[]){
-     if(child.localName==="tbl"){
-       [...child.children].filter(e=>e.localName==="tr").forEach(tr=>{
-         const cells=[...tr.children].filter(e=>e.localName==="tc").map(cellText);
-         const line=cells.join(" | ").replace(/\s+/g," ").trim();
-         if(line.replace(/[|\s]/g,""))out.push(line);
-       });
-     }else if(child.localName==="p"){
-       const t=paraText(child);
-       if(t)out.push(t);
+     if(child.localName==="tbl")emitTable(child);
+     else if(child.localName==="p"){
+       const tbls=topTbls(child);
+       if(!tbls.length){
+         const t=paraText(child);
+         if(t)out.push(t);
+       }else{
+         /* 문단 안 순서대로 표 밖 텍스트와 표를 분리해 낸다 */
+         let buf=[];
+         const flushBuf=()=>{const t=buf.join("").replace(/\s+/g," ").trim();if(t)out.push(t);buf=[]};
+         const visit=e=>{
+           for(const ch of e.children||[]){
+             if(ch.localName==="tbl"){flushBuf();emitTable(ch)}
+             else if(ch.localName==="t")buf.push(ch.textContent);
+             else visit(ch);
+           }
+         };
+         visit(child);flushBuf();
+       }
      }else walk(child);
    }
  };
@@ -3152,18 +3643,114 @@ async function parsePdf(file){
  let out=[];
  for(let i=1;i<=pdf.numPages;i++){
   const page=await pdf.getPage(i),tc=await page.getTextContent();
-  let line="",lastY=null;
+  /* 같은 줄(y 좌표가 같은 항목)은 x 좌표 순으로 정렬해 열 순서를 복원한다.
+     병합 칸 라벨은 한 줄에만 찍히므로, 교과명 없는 구분 행은
+     extractDocHours에서 직전 교과를 이어받아 합산한다. */
+  let lineItems=[],lastY=null;
+  const flushLine=()=>{
+    if(!lineItems.length)return;
+    lineItems.sort((a,b)=>a.transform[4]-b.transform[4]);
+    out.push(lineItems.map(it=>it.str).join(" "));
+    lineItems=[];
+  };
   tc.items.forEach(it=>{const y=Math.round(it.transform[5]);
-    if(lastY!==null&&Math.abs(y-lastY)>2){out.push(line);line=""}
-    line+=it.str+" ";lastY=y});
-  if(line)out.push(line);
+    if(lastY!==null&&Math.abs(y-lastY)>2)flushLine();
+    lineItems.push(it);lastY=y});
+  flushLine();
  }
  return out.join("\n");
 }
+/* --- docx: word/document.xml 표 격자 복원 ---
+   mammoth 원문 추출은 표 행 구조와 병합 정보를 잃어 병합 칸이 한 행으로
+   뭉개지므로, gridSpan(가로 병합)과 vMerge(세로 병합)를 읽어 HWPX와 같은
+   방식으로 펼친다. 실패하면 mammoth 추출로 되돌아간다. */
 async function parseDocx(file){
- if(!window.mammoth)throw new Error("DOCX 라이브러리를 불러오지 못했습니다.");
- const r=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
- return r.value;
+ const buf=await file.arrayBuffer();
+ try{
+  if(!window.JSZip)throw new Error("JSZip 없음");
+  const zip=await JSZip.loadAsync(buf);
+  const entry=zip.files["word/document.xml"];
+  if(!entry)throw new Error("document.xml 없음");
+  const xml=await entry.async("string");
+  const doc=new DOMParser().parseFromString(xml,"text/xml");
+  const body=[...doc.getElementsByTagName("*")].find(e=>e.localName==="body");
+  if(!body)throw new Error("본문 없음");
+  let out=[];
+  const attr=(e,name)=>e.getAttribute("w:"+name)||e.getAttribute(name);
+  const textOutsideTbl=node=>{
+    let buf=[];
+    const visit=e=>{
+      for(const ch of e.children||[]){
+        if(ch.localName==="tbl")continue;
+        if(ch.localName==="t")buf.push(ch.textContent);
+        else if(ch.localName==="tab"||ch.localName==="br")buf.push(" ");
+        else visit(ch);
+      }
+    };
+    visit(node);
+    return buf.join("").replace(/\s+/g," ").trim();
+  };
+  const topTbls=node=>{
+    const found=[];
+    const visit=e=>{
+      for(const ch of e.children||[]){
+        if(ch.localName==="tbl")found.push(ch);
+        else visit(ch);
+      }
+    };
+    visit(node);
+    return found;
+  };
+  const emitTable=tbl=>{
+    const cells=[],nested=[];
+    [...tbl.children].filter(e=>e.localName==="tr").forEach((tr,r)=>{
+      let cursorC=0;
+      [...tr.children].filter(e=>e.localName==="tc").forEach(tc=>{
+        const tcPr=[...tc.children].find(e=>e.localName==="tcPr");
+        const pr=name=>tcPr?[...tcPr.children].find(e=>e.localName===name):null;
+        const gridSpan=pr("gridSpan");
+        const colSpan=gridSpan?Math.max(1,parseInt(attr(gridSpan,"val"),10)||1):1;
+        const vMerge=pr("vMerge"),hMerge=pr("hMerge");
+        const vContinue=vMerge&&attr(vMerge,"val")!=="restart";
+        const hContinue=hMerge&&attr(hMerge,"val")!=="restart";
+        if(vContinue||hContinue){
+          /* 병합에 덮인 칸: 원본 칸의 병합 범위를 넓혀 펼치게 한다 */
+          const origin=cells.find(x=>vContinue
+            ?(x.c===cursorC&&x.r+(x.rowSpan||1)===r)
+            :(x.r===r&&x.c+(x.colSpan||1)===cursorC));
+          if(origin){
+            if(vContinue)origin.rowSpan=(origin.rowSpan||1)+1;
+            if(hContinue)origin.colSpan=(origin.colSpan||1)+colSpan;
+          }else cells.push({text:"",r,c:cursorC,rowSpan:1,colSpan});
+        }else{
+          const ps=[...tc.children].filter(e=>e.localName==="p");
+          const text=(ps.length?ps.map(p=>textOutsideTbl(p)):[textOutsideTbl(tc)])
+            .filter(Boolean).join(" ");
+          cells.push({text,r,c:cursorC,rowSpan:1,colSpan});
+          nested.push(...topTbls(tc));
+        }
+        cursorC+=colSpan;
+      });
+    });
+    out.push(...tableLines(cells));
+    nested.forEach(emitTable);
+  };
+  for(const child of body.children||[]){
+    if(child.localName==="tbl")emitTable(child);
+    else if(child.localName==="p"){
+      const t=textOutsideTbl(child);
+      if(t)out.push(t);
+      topTbls(child).forEach(emitTable);
+    }
+  }
+  const text=out.join("\n").trim();
+  if(text)return text;
+  throw new Error("추출된 텍스트 없음");
+ }catch(err){
+  if(!window.mammoth)throw new Error("DOCX 라이브러리를 불러오지 못했습니다.");
+  const r=await mammoth.extractRawText({arrayBuffer:buf});
+  return r.value;
+ }
 }
 /* ================= 문서 스캐너 ================= */
 /* 성취기준 코드 판정: 공백을 제거한 뒤 판정한다.
@@ -3216,7 +3803,7 @@ function highlight(text){
    return m;
  });
  h=h.replace(/\[[가-힣]{2}[3-6]-\d{2}\]/g,m=>"<mark>"+m+"</mark>");
- h=h.replace(/할 수 있다|태도를 지닌다|할 수 있게/g,m=>'<mark class="warn">'+m+"</mark>");
+ h=h.replace(/할\s*수\s*있\s*다|태도\s*를\s*지닌\s*다|할\s*수\s*있\s*게/g,m=>'<mark class="warn">'+m+"</mark>");
  BANNED_IDEA.concat(COMMERCIAL).forEach(w=>{h=h.split(w).join("<mark>"+w+"</mark>")});
  return h;
 }
@@ -3376,24 +3963,40 @@ function findEvaluatedCodes(text,developed){
 }
 /* EVAL-CHECK-END */
 /* 3단계 성취수준의 실제 서술 여부: 머리행의 '성취수준'·'상/중/하' 표기만으로는
-   통과시키지 않고, 상·중·하(또는 A·B·C, 우수·보통·미흡) 각 수준마다
-   도달 정도를 서술한 문장이 있는지 확인한다. */
+   통과시키지 않고 각 수준마다 도달 정도를 서술한 문장이 있는지 확인한다.
+   수준을 나누는 표기는 상·중·하든 A·B·C(a·b·c)든 우수·보통·미흡이든,
+   특수문자 ◎·○·△(겹동그라미·동그라미·세모)나 ○○·○·△든 같은 3단계
+   구분으로 인정한다. 표기 차이만으로 오류로 보지 않는다. */
 function levelDescriptors(text){
- const sets=[["상","중","하"],["A","B","C"],["우수","보통","미흡"]];
+ const sets=[["상","중","하"],["A","B","C"],["우수","보통","미흡"],
+   ["◎","○","△"],["○○","○","△"]];
+ /* ◯·◉·▲ 같은 같은 모양의 다른 코드포인트도 같은 표기로 맞춘다 */
+ const src=String(text).replace(/◯/g,"○").replace(/◉/g,"◎").replace(/▲/g,"△");
  let best=null;
  sets.forEach(labels=>{
   const found=new Set();
   labels.forEach(lb=>{
-   const re=new RegExp("(?:^|[\\s|\\[(])"+lb+"\\s*(?:수준|등급)?\\s*(?:[:：.)\\]]|\\|)\\s*([^\\n|]{6,})","gm");
-   for(const m of String(text).matchAll(re)){
-     const d=m[1].trim();
-     if(d.length>=12||!/^(상|중|하|A|B|C|우수|보통|미흡|성취수준)$/.test(d)){found.add(lb);break}
-   }
-   if(!found.has(lb)){
-     const re2=new RegExp("^\\s*"+lb+"\\s+(?:수준\\s*)?([^\\n]{8,})$","gm");
-     for(const m of String(text).matchAll(re2)){
+   const esc=lb.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+   const patterns=[
+    /* '상: 서술' '◎ | 서술' '(A) 서술'처럼 구분자 뒤에 서술이 붙은 경우 */
+    new RegExp("(?:^|[\\s|\\[(])"+esc+"\\s*(?:수준|등급)?\\s*(?:[:：.)\\]]|\\|)\\s*([^\\n|]{6,})","gmi"),
+    /* 줄 처음이나 표 칸 처음에서 '◎ 서술'처럼 띄어 쓴 경우 */
+    new RegExp("(?:^|\\|)\\s*"+esc+"\\s+(?:수준\\s*)?([^\\n|]{8,})","gmi")
+   ];
+   /* 특수문자는 단어의 일부가 아니므로 '◎서술'처럼 붙여 써도 인정한다 */
+   if(/^[◎○△]+$/.test(lb))
+     patterns.push(new RegExp("(?:^|[\\s|\\[(])"+esc+"(?=[가-힣])([^\\n|]{10,})","gm"));
+   /* 한 칸 안에 '◎ 서술 ○ 서술 △ 서술'처럼 세 수준이 함께 든 경우:
+      칸 중간에 띄어 쓴 표기도 인정한다(특수문자·우수/보통/미흡만) */
+   if(/^[◎○△]+$/.test(lb)||/^(우수|보통|미흡)$/.test(lb))
+     patterns.push(new RegExp("(?:^|[\\s|])"+esc+"\\s+([^\\n|]{8,})","gm"));
+   for(const re of patterns){
+     if(found.has(lb))break;
+     for(const m of src.matchAll(re)){
        const d=m[1].trim();
-       if(!d.startsWith("/")&&!/^(중|하|B|C)(\\s|$)/.test(d)){found.add(lb);break}
+       /* 머리행의 다른 수준 표기만 이어진 경우('◎ ○ △')는 서술이 아니다 */
+       if(d.startsWith("/")||/^(상|중|하|A|B|C|우수|보통|미흡|◎|○|△)(\s|\/|$)/i.test(d))continue;
+       if(d.length>=12||!/^(상|중|하|A|B|C|우수|보통|미흡|◎|○|△|성취수준)$/i.test(d)){found.add(lb);break}
      }
    }
   });
@@ -3462,22 +4065,34 @@ function runDocScan(){
     const fix=suggestStdCode(grade,hangul,subjChar(),nums[0]||"01",nums[1]||"01");
     F(5,"성취기준 코드 표기 오기",`‘${p.raw}’은(는) 표준 코드 체계에 맞지 않습니다. 편성교과 ‘${relSubj||"(관련 교과 미확인 — 국어로 예시)"}’를 반영한 표준 6자리 코드 ‘${fix}’로 일괄 수정하십시오.`,{doc:doc.name});
   });
-  /* 2) 핵심아이디어 */
-  const ideaLines=lines.filter(l=>/핵심\s*아이디어/.test(l));
-  ideaLines.forEach(l=>{
-    const body=l.replace(/^.*핵심\s*아이디어\s*[:：]?\s*/,"");
+  /* 2) 핵심아이디어 — 표 칸('핵심아이디어 | 문장')이나 줄바꿈으로 문장이
+     나뉘어 있어도 이어 붙인 뒤 문장 수·종결을 판정한다. 표 머리행에서
+     핵심아이디어 뒤에 다른 범주명이 이어지는 경우는 진술이 아니다. */
+  const ideaEntries=[];
+  lines.forEach((l,idx)=>{if(/핵심\s*아이디어/.test(l))ideaEntries.push({line:l,idx})});
+  const ideaLines=ideaEntries.map(e=>e.line);
+  ideaEntries.forEach(({line:l,idx})=>{
+    const m=l.match(/핵심\s*아이디어/);
+    const rest=l.slice(m.index+m[0].length).replace(/^\s*[:：]?\s*/,"");
+    const restSegs=rest.split("|").map(x=>x.trim()).filter(Boolean);
+    const labelSegs=restSegs.filter(s=>
+      /^(지식\s*[·ㆍ]?\s*이해|과정\s*[·ㆍ]?\s*기능|가치\s*[·ㆍ]?\s*태도|성취기준|영역|단원명)$/.test(s));
+    if(restSegs.length&&labelSegs.length>=Math.min(2,restSegs.length))return;
+    let body=joinCellSegments(rest);
+    if(/^(지식이해|과정기능|가치태도|성취기준|영역)$/.test(compactKo(body)))return;
+    body=joinContinuation(lines,idx,body,4,true);
+    if(!body)return;
+    const quote=("핵심아이디어 "+body).slice(0,220);
     const ss=sentences(body);
-    if(ss.length>=2)F(4,"영역별 핵심아이디어 1개 원칙 위반",`한 영역에 핵심아이디어가 ${ss.length}문장으로 나열되어 있습니다. 영역마다 핵심아이디어는 1개 문장으로 추상화·일반화해 제시하십시오.`,{doc:doc.name,quote:l.slice(0,220)});
-    BANNED_IDEA.forEach(w=>{if(body.includes(w))
-      F(4,"핵심아이디어에 구체적 산출물·활동명 포함",`핵심아이디어에 ‘${w}’ 같은 특정 산출물·활동명이 들어 있습니다. 핵심아이디어는 학년을 관통하는 일반화된 진술이어야 하므로 산출물·활동명은 교수·학습 내용으로 내리고 핵심아이디어에서 배제하십시오.`,{doc:doc.name,quote:l.slice(0,220)})});
+    if(ss.length>=2)F(4,"영역별 핵심아이디어 1개 원칙 위반",`한 영역에 핵심아이디어가 ${ss.length}문장으로 나열되어 있습니다. 영역마다 핵심아이디어는 1개 문장으로 추상화·일반화해 제시하십시오.`,{doc:doc.name,quote,search:"핵심아이디어"});
+    BANNED_IDEA.forEach(w=>{if(compactKo(body).includes(compactKo(w)))
+      F(4,"핵심아이디어에 구체적 산출물·활동명 포함",`핵심아이디어에 ‘${w}’ 같은 특정 산출물·활동명이 들어 있습니다. 핵심아이디어는 학년을 관통하는 일반화된 진술이어야 하므로 산출물·활동명은 교수·학습 내용으로 내리고 핵심아이디어에서 배제하십시오.`,{doc:doc.name,quote,search:"핵심아이디어"})});
+    if(compactKo(body).length>10&&!/다$/.test(stripSentenceTail(body)))
+      F(4,"핵심아이디어 진술 형태 확인",`핵심아이디어는 보편적 원리를 드러내는 일반화된 진술(‘~이다 / ~한다 / ~지닌다’)로 제시하는 것이 원칙입니다. 종결 표현을 점검하십시오.`,{doc:doc.name,quote,search:"핵심아이디어",level:"warn"});
   });
-  ideaLines.forEach(l=>{
-    const body=l.replace(/^.*핵심\s*아이디어\s*[:：]?\s*/,"").trim();
-    if(body.length>10&&!/[가-힣]다\.?$/.test(body))
-      F(4,"핵심아이디어 진술 형태 확인",`핵심아이디어는 보편적 원리를 드러내는 일반화된 진술(‘~이다 / ~한다 / ~지닌다’)로 제시하는 것이 원칙입니다. 종결 표현을 점검하십시오.`,{doc:doc.name,quote:l.slice(0,220),level:"warn"});
-  });
-  /* 내용 체계 3범주 진술 형식 — 표 셀이 줄 단위로 쪼개져 추출될 수 있어
-     범주 표제가 있는 줄과 뒤따르는 최대 2줄을 함께 보고, 불확실하면 확인 필요로만 표시한다 */
+  /* 내용 체계 3범주 진술 형식 — 표 칸이 나뉘거나 줄바꿈으로 진술이 끊겨도
+     이어 붙여 보고, '실천의지'·'탐색 하기'처럼 띄어쓰기가 달라도 같은
+     표현으로 인정한다. 불확실하면 확인 필요로만 표시한다 */
   const PROC_STEMS=["탐색","추론","분석","비교","분류","설계","표현","성찰","실천","조사","관찰","활용","소통","해결","구성","탐구","예측","해석","적용","점검","수정","공유","질문","수집","정리","기록","측정","실험","검증","판단","계획","실행","제작","창작","감상","발표","토론","토의","협력","참여"];
   const VALUE_ENDS=["민감성","감수성","균형 있는 관점","실천 의지","유용성 인식","책임감","존중","협력","참여 의지","호기심","즐거움","태도","관심","인식","의지","배려","공감","자신감","주도성","책임","소중함","가치"];
   const isCurrDoc=!!(ideaLines.length||stdCodes.length||oldCodes.length||/내용\s*체계/.test(text));
@@ -3488,13 +4103,11 @@ function runDocScan(){
     const labelCount=[/지식\s*[·ㆍ]?\s*이해/,/과정\s*[·ㆍ]?\s*기능/,/가치\s*[·ㆍ]?\s*태도/]
       .filter(r=>r.test(lines[idx])).length;
     if(labelCount>=2)return "";
-    let sample=lines[idx].replace(re," ").replace(/^[:：|\s]+/,"");
-    if(sample.includes("|"))sample=sample.split("|")[0];
-    for(let k=idx+1;k<Math.min(lines.length,idx+3);k++){
-      if(/지식\s*[·ㆍ]?\s*이해|과정\s*[·ㆍ]?\s*기능|가치\s*[·ㆍ]?\s*태도|핵심\s*아이디어|성취기준/.test(lines[k]))break;
-      if(findRawCodes(lines[k]).length)break;
-      sample+=" "+lines[k];
-    }
+    const m=lines[idx].match(re);
+    const rest=lines[idx].slice(m.index+m[0].length).replace(/^\s*[:：]?\s*/,"");
+    let sample=joinCellSegments(rest);
+    if(/^(지식이해|과정기능|가치태도|핵심아이디어|성취기준|영역)$/.test(compactKo(sample)))return "";
+    sample=joinContinuation(lines,idx,sample,4,true);
     return sample.trim();
   };
   const knowSample=catSample(/지식\s*[·ㆍ]?\s*이해/);
@@ -3508,11 +4121,11 @@ function runDocScan(){
     if(!ideaLines.length)
       F(4,"핵심아이디어 확인 필요",`교육과정 문서에서 핵심아이디어 진술을 찾지 못했습니다. 내용 영역마다 핵심아이디어(일반화된 내용) 1개를 제시했는지 확인하십시오.`,{doc:doc.name,level:"warn"});
   }
-  if(knowSample&&knowSample.length>4&&/하기/.test(knowSample))
+  if(knowSample&&compactKo(knowSample).length>4&&compactKo(knowSample).includes("하기"))
     F(4,"지식·이해 진술 형식 확인",`지식·이해 범주는 명사형 개념·원리로 진술하는 것이 원칙입니다. 아래 진술의 ‘~하기’ 동사형 표현이 과정·기능 범주와 섞이지 않았는지 확인하십시오.`,{doc:doc.name,quote:("지식·이해 "+knowSample).slice(0,200),level:"warn"});
-  if(procSample&&procSample.length>4&&!/하기/.test(procSample)&&!PROC_STEMS.some(v=>procSample.includes(v)))
+  if(procSample&&compactKo(procSample).length>4&&!compactKo(procSample).includes("하기")&&!PROC_STEMS.some(v=>compactKo(procSample).includes(v)))
     F(4,"과정·기능 진술 형식 확인",`과정·기능 범주는 외현적 행동동사(탐색하기, 조사하기, 분석하기, 비교하기, 설계하기, 표현하기, 성찰하기, 실천하기 등)로 진술하십시오. 아래 진술에서 행동동사가 확인되지 않습니다.`,{doc:doc.name,quote:("과정·기능 "+procSample).slice(0,200),level:"warn"});
-  if(valueSample&&valueSample.length>4&&!VALUE_ENDS.some(v=>valueSample.includes(v)))
+  if(valueSample&&compactKo(valueSample).length>4&&!VALUE_ENDS.some(v=>compactKo(valueSample).includes(compactKo(v))))
     F(4,"가치·태도 진술 형식 확인",`가치·태도 범주는 명사형 어미(민감성, 감수성, 균형 있는 관점, 실천 의지, 유용성 인식, 책임감 등)로 진술하십시오. 아래 진술에서 명사형 가치·태도 표현이 확인되지 않습니다.`,{doc:doc.name,quote:("가치·태도 "+valueSample).slice(0,200),level:"warn"});
   const codeAreas=new Set(stdCodes.concat(oldCodes.map(p=>p.norm)).map(c=>(c.match(/(\d{2})-\d{2}\]/)||[])[1]).filter(Boolean));
   if(codeAreas.size&&ideaLines.length&&ideaLines.length<codeAreas.size)
@@ -3543,9 +4156,9 @@ function runDocScan(){
   lines.filter(l=>/^\[[^\]]+\d{2}-\d{2}\]/.test(l)).forEach(l=>{
     const headCode=findRawCodes(l)[0];
     if(headCode&&parseCode(headCode).kind==="nat")return; /* 국가교육과정 인용 줄은 개발 성취기준 점검이 아님 */
-    BANNED_IDEA.forEach(w=>{if(l.includes(w))
+    BANNED_IDEA.forEach(w=>{if(compactKo(l).includes(compactKo(w)))
       F(4,"성취기준에 지엽적 산출물 열거",`성취기준에 ‘${w}’ 같은 지엽적 산출물·활동이 열거되어 있습니다. 성취기준은 범주 결합 진술로 간결화하고 산출물은 교수·학습 내용으로 내리십시오.`,{doc:doc.name,quote:l.slice(0,220),level:"warn"})});
-    if(doc.grade&&doc.grade<=4&&/(분수의 나눗셈|비례식|원의 넓이|소수의 곱셈|각기둥|입체도형의 겉넓이)/.test(l))
+    if(doc.grade&&doc.grade<=4&&/(분수의나눗셈|비례식|원의넓이|소수의곱셈|각기둥|입체도형의겉넓이)/.test(compactKo(l)))
       F(4,"선행학습 유발 진술 의심",`상위 학년군 수준의 내용이 포함되어 있어 공교육정상화법상 선행학습을 유발할 수 있습니다. 기존 성취기준 재구조화(내용 요소 변경, 사례 구체화, 수준 하향 변경)는 허용되나 수준을 높여 제시하지 마십시오.`,{doc:doc.name,quote:l.slice(0,220)});
     /* 성취기준 장문화: 90자 초과 또는 연결어미 과다 */
     const stmtBody=l.replace(/^\[[^\]]+\]\s*/,"");
@@ -3560,19 +4173,22 @@ function runDocScan(){
   const schoolStmts=extractSchoolStatements(lines);
   schoolStmts.forEach(st=>{
     const quote=(st.code+" "+st.text).slice(0,220);
-    const cats=Object.values(catWords).filter(ws=>ws.some(w=>st.text.includes(w))).length;
+    /* 띄어쓰기·줄바꿈이 달라도 같은 표현으로 보도록 공백을 제거해 대조한다 */
+    const stmtCompact=compactKo(st.text);
+    const cats=Object.values(catWords).filter(ws=>ws.some(w=>stmtCompact.includes(w))).length;
     if(cats<2)
-      F(4,"성취기준 범주 결합 확인",`성취기준은 내용 체계표의 지식·이해, 과정·기능, 가치·태도 중 2개 이상 범주를 결합해 진술하는 것이 원칙입니다. 아래 진술은 한 범주에 치우친 것으로 보이니 결합 여부를 확인하십시오.`,{doc:doc.name,quote,level:"warn"});
-    if(!PROC_STEMS.some(v=>st.text.includes(v)))
-      F(4,"성취기준 과정·기능 동사 확인",`성취기준 서술어는 내용 체계표 과정·기능 범주의 외현적 행동동사를 활용하는 것이 원칙입니다. 아래 진술에서 과정·기능 동사가 확인되지 않으니 점검하십시오.`,{doc:doc.name,quote,level:"warn"});
-    const ending=st.text.trim().replace(/\.$/,"");
-    if(/(할\s*)?수 있다$|태도를 지닌다$/.test(ending))
-      F(4,"성취기준 종결어미 미통일",`성취기준 종결어미는 ‘~한다’ 형태의 현재형 서술로 통일해야 합니다. 아래 진술의 ‘~수 있다’·‘~태도를 지닌다’ 종결을 과정·기능 동사의 ‘~한다’ 형태로 고치십시오.`,{doc:doc.name,quote});
+      F(4,"성취기준 범주 결합 확인",`성취기준은 내용 체계표의 지식·이해, 과정·기능, 가치·태도 중 2개 이상 범주를 결합해 진술하는 것이 원칙입니다. 아래 진술은 한 범주에 치우친 것으로 보이니 결합 여부를 확인하십시오.`,{doc:doc.name,quote,search:st.code,level:"warn"});
+    if(!PROC_STEMS.some(v=>stmtCompact.includes(v)))
+      F(4,"성취기준 과정·기능 동사 확인",`성취기준 서술어는 내용 체계표 과정·기능 범주의 외현적 행동동사를 활용하는 것이 원칙입니다. 아래 진술에서 과정·기능 동사가 확인되지 않으니 점검하십시오.`,{doc:doc.name,quote,search:st.code,level:"warn"});
+    const ending=stripSentenceTail(st.text);
+    if(/(할)?수있다$|태도를지닌다$/.test(ending))
+      F(4,"성취기준 종결어미 미통일",`성취기준 종결어미는 ‘~한다’ 형태의 현재형 서술로 통일해야 합니다. 아래 진술의 ‘~수 있다’·‘~태도를 지닌다’ 종결을 과정·기능 동사의 ‘~한다’ 형태로 고치십시오.`,{doc:doc.name,quote,search:st.code});
     else if(!/[가-힣]다$/.test(ending))
       /* 기른다·익힌다·나눈다·살핀다·찾는다·만든다처럼 ㄴ다/는다로 끝나는
          현재형 서술은 정상 종결이므로 지적하지 않는다. ‘~요/ ~음/ ~임/
-         명사형’처럼 서술형 종결이 아닌 경우만 확인 필요로 표시한다. */
-      F(4,"성취기준 종결어미 확인",`성취기준은 과정·기능 동사의 현재형 서술(‘~한다’·‘~기른다’·‘~찾는다’ 등 ㄴ다/는다 종결)로 진술하는 것이 원칙입니다. 아래 진술의 종결 표현이 서술형인지 확인하십시오.`,{doc:doc.name,quote,level:"warn"});
+         명사형’처럼 서술형 종결이 아닌 경우만 확인 필요로 표시한다.
+         '탐구 한 다'처럼 종결 부분이 띄어 써 있어도 위 공백 제거로 인정한다. */
+      F(4,"성취기준 종결어미 확인",`성취기준은 과정·기능 동사의 현재형 서술(‘~한다’·‘~기른다’·‘~찾는다’ 등 ㄴ다/는다 종결)로 진술하는 것이 원칙입니다. 아래 진술의 종결 표현이 서술형인지 확인하십시오.`,{doc:doc.name,quote,search:st.code,level:"warn"});
     if(/\d+\s*(가지|종류|회 이상|개 이상)/.test(st.text))
       F(4,"성취기준 포괄적 진술 확인",`성취기준은 교사의 유연한 수업 재량권을 위해 지나치게 구체적이거나 지엽적인 행동 단위 진술을 피하고 포괄적으로 진술하는 것이 원칙입니다. 아래 진술의 수치·개수 한정이 필요한지 확인하십시오.`,{doc:doc.name,quote,level:"warn"});
     const stmtKey=st.text.replace(/\s/g,"");
@@ -3707,7 +4323,9 @@ function runDocScan(){
     }
     const headsText=tableLines.join("\n").replace(/\s/g,"");
     /* 동의어 표기도 같은 항목으로 인정한다: 평가 시기/시기/평가 시점,
-       환류/피드백(평가 방법·결과 활용 맥락), 도달 수준/성취수준 등. */
+       환류/피드백(평가 방법·결과 활용 맥락), 도달 수준/성취수준 등.
+       성취수준 열은 상/중/하·A/B/C·우수/보통/미흡·◎/○/△·○○/○/△
+       어느 표기든 같은 3단계 구분으로 인정한다(칸 구분 '|' 포함). */
     const headDefs=[
       ["단원명",["단원명","교수학습내용","교수·학습내용"]],
       ["평가 영역",["평가영역"]],
@@ -3715,11 +4333,13 @@ function runDocScan(){
       ["시기",["평가시기","시기","평가시점","시점"]],
       ["평가 방법",["평가방법","평가도구","환류","피드백"]],
       ["성취기준",["성취기준"]],
-      ["성취수준",["성취수준","도달수준","상/중/하","상중하"]]
+      ["성취수준",["성취수준","도달수준","상/중/하","상중하","상|중|하",
+        "A/B/C","a/b/c","A|B|C","우수/보통/미흡","우수|보통|미흡",
+        "◎/○/△","◎○△","◎|○|△","○○/○/△","○○|○|△"]]
     ];
     const missing=headDefs.filter(([,syns])=>!syns.some(x=>headsText.includes(x.replace(/\s/g,"")))).map(([h])=>h);
     if(missing.length>=2)
-      F(3,"변경 전 평가계획 서식 사용",`평가표 구간에서 변경된 서식의 필수 열(${headDefs.map(([h])=>h).join(", ")}) 중 ‘${missing.join(", ")}’ ${missing.length}개 항목이 확인되지 않습니다. 단원명(교수·학습 내용)·평가 영역·평가 요소·시기·평가 방법·성취기준·3단계 성취수준(상/중/하) 7개 열 서식으로 교체하고, 평가 영역은 내용 영역과 일치시키십시오.`,{doc:doc.name});
+      F(3,"변경 전 평가계획 서식 사용",`평가표 구간에서 변경된 서식의 필수 열(${headDefs.map(([h])=>h).join(", ")}) 중 ‘${missing.join(", ")}’ ${missing.length}개 항목이 확인되지 않습니다. 단원명(교수·학습 내용)·평가 영역·평가 요소·시기·평가 방법·성취기준·3단계 성취수준(상/중/하·A/B/C·◎/○/△ 등 표기는 무방) 7개 열 서식으로 교체하고, 평가 영역은 내용 영역과 일치시키십시오.`,{doc:doc.name});
     else if(missing.length===1)
       F(3,"평가계획 서식 항목 1개 확인",`평가표 구간에서 필수 열 중 ‘${missing[0]}’ 항목만 확인되지 않습니다. 표 머리행 표기(동의어·줄바꿈 포함)를 원문에서 확인하고, 실제로 누락된 열이면 7개 열 서식에 맞게 보완하십시오.`,{doc:doc.name,level:"warn",search:"평가"});
     const unevaluated=developed.filter(c=>!evalCheck.evaluated.has(c));
@@ -3782,11 +4402,11 @@ function runDocScan(){
       F(3,"평가 영역과 내용 영역 일치 확인",`평가 영역은 내용 체계표의 내용 영역(‘${contentAreaNames.join(", ")}’)과 동일하게 설정하는 것이 원칙입니다. 평가계획 구간에서 내용 영역명이 확인되지 않으니 일치 여부를 확인하십시오.`,{doc:doc.name,level:"warn"});
     const lv=levelDescriptors(evalText2);
     if(lv.found.length<3){
-      const hasHeader=/(상\s*\/\s*중\s*\/\s*하|A\s*\/\s*B\s*\/\s*C|성취수준)/.test(evalText2);
+      const hasHeader=/(상\s*\/\s*중\s*\/\s*하|A\s*\/\s*B\s*\/\s*C|◎|△|성취수준)/i.test(evalText2);
       F(3,hasHeader?"3단계 성취수준 실제 서술 미흡":"3단계 성취수준 미제시",
         hasHeader
-          ?`평가계획 머리행에 ‘성취수준’ 또는 ‘상/중/하’ 표기는 있으나, ${lv.found.length?`‘${lv.found.join("·")}’ 수준 서술만 확인되고 ‘${lv.missing.join("·")}’ 수준의 실제 서술이 확인되지 않았습니다.`:"상·중·하 각 수준의 실제 서술이 확인되지 않았습니다."} 머리행 표기만으로는 3단계 성취수준 제시로 볼 수 없으므로, 상·중·하(또는 A·B·C) 각 수준마다 도달 정도를 서술해 제시하십시오.`
-          :`평가계획에 3단계 성취수준(상/중/하 또는 A/B/C)이 제시되어 있지 않습니다. 각 수준마다 도달 정도를 서술해 제시하십시오.`,
+          ?`평가계획 머리행에 ‘성취수준’ 또는 수준 구분 표기는 있으나, ${lv.found.length?`‘${lv.found.join("·")}’ 수준 서술만 확인되고 ‘${lv.missing.join("·")}’ 수준의 실제 서술이 확인되지 않았습니다.`:"각 수준의 실제 서술이 확인되지 않았습니다."} 머리행 표기만으로는 3단계 성취수준 제시로 볼 수 없으므로, 상·중·하·A·B·C·◎·○·△ 등 어느 표기든 각 수준마다 도달 정도를 서술해 제시하십시오.`
+          :`평가계획에 3단계 성취수준(상/중/하·A/B/C·◎/○/△ 등)이 제시되어 있지 않습니다. 각 수준마다 도달 정도를 서술해 제시하십시오.`,
         {doc:doc.name,search:"성취수준"});
     }
     const evalGaps=[];
@@ -4150,14 +4770,20 @@ function appendixSourceLines(){
      push(context,tagged(l.length<14&&next?l+": "+next:l));
    if(/평가\s*계획/.test(l)&&l.length<30)afterEval=true;
    if(afterEval)return;
+   /* 목표·내용체계·성취기준 문장이 줄바꿈으로 끊겨 있어도 한 문장으로 이어 담는다.
+      표 머리행(라벨이 여럿 모인 줄)은 다음 행과 이어 붙이지 않는다. */
+   const headHits=["핵심아이디어","지식이해","과정기능","가치태도","성취기준","단원명"]
+     .filter(k=>compactKo(l).includes(k)).length;
+   const joined=headHits>=2?l
+     :joinContinuation(lines,i,l.length<14&&next?l+": "+next:l,4);
    if(/총괄\s*목표|세부\s*목표/.test(l)||(/목표/.test(l)&&l.length>8&&!/평가/.test(l)))
-     push(goals,tagged(l.length<14&&next?l+": "+next:l));
+     push(goals,tagged(joined));
    if(/핵심\s*아이디어|지식\s*·\s*이해|과정\s*·\s*기능|가치\s*·\s*태도|내용\s*체계/.test(l)
       ||/^영역\s*[:：0-9①②③④⑤]/.test(l))
-     push(system,tagged(l.length<14&&next?l+": "+next:l));
+     push(system,tagged(joined));
    const codes=findRawCodes(l);
-   if(codes.length&&parseCode(codes[0]).kind!=="nat")push(standards,tagged(l));
-   else if(/성취기준/.test(l)&&l.length>25&&!/평가/.test(l))push(standards,tagged(l));
+   if(codes.length&&parseCode(codes[0]).kind!=="nat")push(standards,tagged(joined));
+   else if(/성취기준/.test(l)&&l.length>25&&!/평가/.test(l))push(standards,tagged(joined));
   });
  });
  /* 의견서 부록 편집 칸에 이미 적어 둔 원본도 프롬프트에 함께 담는다 */
