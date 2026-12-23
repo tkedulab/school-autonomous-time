@@ -83,7 +83,8 @@ nav.tabs{position:sticky;top:0;z-index:40;background:linear-gradient(180deg,#dce
 /* 내용 검토 영역별 표시 (표시만 — 점검 기준·판정에는 영향 없음) */
 .content-summary{border:1px solid #b9d4d3;background:#eef6f8;border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;font-weight:800;color:var(--navy);line-height:1.6}
 .content-summary[hidden]{display:none}
-.area-status{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.area-status{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:1100px){.area-status{grid-template-columns:repeat(2,1fr)}}
 .area-status .as{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#f8fbfc}
 .area-status .as .as-name{font-weight:900;color:var(--navy)}
 .area-status .as .as-state{margin-top:3px;font-size:13px;font-weight:700;color:#33475c}
@@ -2435,6 +2436,20 @@ const CONTENT_AREAS=[
  {key:"std",label:"성취기준",missing:"성취기준 문장을 찾지 못해 점검 못 함"}
 ];
 let docScanAreas=null; // runDocScan이 채우는 영역별 점검 여부 {idea:{checked},...}
+/* 성취기준 유사성 검토 결과 표시 전용 집계: 지적이 없을 때도 2단계에서
+   '이상 없음'을 명시해, 검토를 안 한 것인지 통과한 것인지 구분한다.
+   docFindings에 넣지 않으므로 수정·확인 필요 건수와 자동 판정, 의견서에는
+   반영되지 않는다. checked=대조한 학교 성취기준 문장 수,
+   flaggedStmts=지적 카드가 나온 문장 수, cards=유사성 지적 카드 수,
+   maxElem/maxMid=가장 유사한 초등·중학교 문장과의 유사도(0~1). */
+let docScanSimilarity=null;
+function similarityStatus(){
+ const s=docScanSimilarity;
+ if(!state.docs.length)return{state:"before"};
+ if(!s||!s.checked)return{state:"unchecked"};
+ if(s.cards)return{state:"flagged",...s};
+ return{state:"clean",...s};
+}
 function contentAreaOf(f){
  if(!f||f.no!==4)return null; /* 연번 4 내용 지적만 영역으로 나눈다(코드·평가·차시 제외) */
  const t=f.title||"";
@@ -2492,7 +2507,20 @@ function renderContentStatus(){
    }else if(areaChecked(area.key)){badge='<span class="badge ok">점검함</span>';stateTxt="지적 없음"}
    else{badge='<span class="badge warn">점검 못 함</span>';stateTxt=area.missing}
    return `<div class="as"><div class="as-name">${area.label} ${badge}</div><div class="as-state">${stateTxt}</div></div>`;
- }).join("");
+ }).join("")+similarityStatusCell();
+}
+/* 2단계 상단 상태 칸의 네 번째 칸: 성취기준 유사성 검토 결과.
+   지적이 없어도 '이상 없음'을 적어 검토 완료를 명시한다(표시 전용). */
+function similarityStatusCell(){
+ const s=similarityStatus();
+ let badge,stateTxt;
+ if(s.state==="before"){badge='<span class="badge gray">점검 전</span>';stateTxt="문서를 탑재해 점검하십시오"}
+ else if(s.state==="unchecked"){badge='<span class="badge warn">점검 못 함</span>';stateTxt="성취기준 문장을 찾지 못해 대조 못 함"}
+ else if(s.state==="flagged"){badge=`<span class="badge warn">지적 ${s.cards}건</span>`;
+   stateTxt=`문장 ${s.checked}개 대조 · 아래 진단 카드 확인`}
+ else{badge='<span class="badge ok">이상 없음</span>';
+   stateTxt=`문장 ${s.checked}개 대조 · 중복·선행학습 적출 없음`}
+ return `<div class="as"><div class="as-name">성취기준 유사성 ${badge}</div><div class="as-state">${stateTxt}</div></div>`;
 }
 
 /* ================= 탭 ================= */
@@ -4646,6 +4674,7 @@ function runDocScan(){
  docFindings=[];
  /* 표시 전용: 영역별 표제·문장을 실제로 읽었는지를 모아 둔다(판정 무관) */
  docScanAreas={idea:{checked:false},system:{checked:false},std:{checked:false}};
+ docScanSimilarity={checked:0,flaggedStmts:0,cards:0,maxElem:0,maxMid:0};
  const F=(no,title,detail,extra)=>docFindings.push(Object.assign({no,title,detail,level:"bad"},extra||{}));
  const activityNames={};
  const stmtOwners={};
@@ -5138,15 +5167,19 @@ function runDocScan(){
      유사도가 낮아도 중학교 핵심 개념어(findMidConcepts)가 있으면 확인
      필요로 보조 탐지한다. 모든 유사도 카드에는 세부 점수와 초등 최고
      유사 문장을 판정 근거로 함께 표시한다. */
+  docScanSimilarity.checked+=schoolStmts.length;
   schoolStmts.forEach(st=>{
+    let simFlagged=false; /* 이 문장에서 유사성 지적 카드가 나왔는지(표시 집계용) */
     const natRes=natStmtMatches(st.text);
     const m=natRes.matches[0]||null,m2=natRes.matches[1]||null;
     const fusion=elemFusionInfo(natRes);
     const elemScore=(m&&m.shared.length)?m.score:0;
+    if(m&&m.shared.length)docScanSimilarity.maxElem=Math.max(docScanSimilarity.maxElem,m.score);
     const elemBestTxt=m&&m.shared.length
       ?`초등 최고 유사 문장 ${m.nat.band} ${m.nat.subj} ${m.nat.code} 유사도 ${Math.round(m.score*100)}%: “${m.nat.text}”`
       :"초등 성취기준 611개와 공통 내용어가 있는 유사 문장 없음";
     if(m&&m.score>=0.45&&m.shared.length){
+      simFlagged=true;docScanSimilarity.cards++;
       const pct=Math.round(m.score*100);
       const sharedTxt=m.shared.slice(0,6).join(", ");
       const where=`${m.nat.band} ${m.nat.subj} ${m.nat.code}`;
@@ -5175,6 +5208,7 @@ function runDocScan(){
     const concepts=findMidConcepts(st.text);
     const conceptTxt=concepts.map(([subj,term])=>`${term}(${subj})`).join(", ");
     const mm=midStmtMatches(st.text).matches[0]||null;
+    if(mm&&mm.shared.length)docScanSimilarity.maxMid=Math.max(docScanSimilarity.maxMid,mm.score);
     let midFlagged=false;
     if(mm&&mm.score>=0.55&&mm.shared.length){
       const mpct=Math.round(mm.score*100);
@@ -5211,10 +5245,12 @@ function runDocScan(){
           {doc:doc.name,vs:mVs,vsHeads:mHeads,evidence,level:"warn"});
       }
     }
+    if(midFlagged)docScanSimilarity.cards++;
     /* 핵심 개념어 보조 탐지: 유사도 카드가 이미 나왔으면 근거에 개념어를
        적어 두었으므로 중복 카드를 만들지 않는다. 유사도가 낮아 카드가
        없을 때만 개념어만으로 확인 필요를 표시한다. */
     if(concepts.length&&!midFlagged){
+      simFlagged=true;docScanSimilarity.cards++;
       const midBestTxt=mm&&mm.shared.length
         ?`중학교 최고 유사 문장 ${mm.nat.subj} ${mm.nat.code} 유사도 ${Math.round(mm.score*100)}%로 유사도 기준(55%)에는 닿지 않았으나, 개념어 기준으로 표시했습니다.`
         :"중학교 성취기준과 공통 내용어가 있는 유사 문장은 없으나, 개념어 기준으로 표시했습니다.";
@@ -5223,6 +5259,7 @@ function runDocScan(){
         {doc:doc.name,quote:(st.code+" "+st.text).slice(0,220),level:"warn",
          evidence:`${midBestTxt} ${elemBestTxt}.`});
     }
+    if(simFlagged||midFlagged)docScanSimilarity.flaggedStmts++;
   });
   /* 4) 평가계획 정합성 — 변경된 정보공시 서식(시기·단원명(교수·학습 내용)·
      평가 영역·평가 요소·평가 방법·성취기준·성취수준 7개 열)만 인정한다.
@@ -5431,11 +5468,31 @@ function runDocScan(){
  }
  renderDocFindings();applyAutoJudgements();
 }
+/* 2단계 자동 진단 결과 맨 위의 성취기준 유사성 검토 카드(표시 전용).
+   지적이 없을 때도 '이상 없음'과 대조 범위·최고 유사도를 명시해,
+   유사성 검토가 실제로 이뤄졌음을 확인할 수 있게 한다. 건수·판정·
+   의견서에는 반영되지 않는다. */
+function similarityCardHtml(){
+ const s=similarityStatus();
+ if(s.state==="before")return"";
+ if(s.state==="unchecked")
+   return `<div class="finding warn"><h4><span class="badge warn">점검 못 함</span>성취기준 유사성 검토 못 함</h4><p>탑재 문서에서 학교 성취기준 문장을 찾지 못해 초등 국가교육과정 성취기준 611개(중복 대조)·중학교 성취기준 714개(선행학습 대조)와의 문장 유사성 검토를 하지 못했습니다. 성취기준 코드와 문장이 문서에 포함되어 있는지 확인하십시오.</p></div>`;
+ const scope=`학교 성취기준 ${s.checked}개 문장을 초등 국가교육과정 성취기준 611개(기존 성취기준 중복 대조)와 중학교 성취기준 714개(선행학습 대조), 중학교 핵심 개념어와 대조했습니다.`;
+ if(s.state==="flagged"){
+   const rest=s.checked-s.flaggedStmts;
+   return `<div class="finding warn"><h4><span class="badge warn">지적 ${s.cards}건</span>성취기준 유사성 검토 — 지적 ${s.cards}건</h4><p>${scope} ${s.flaggedStmts}개 문장에서 중복·선행학습 관련 지적 ${s.cards}건이 나왔으니 아래 유사성 진단 카드를 확인하십시오.${rest>0?` 나머지 ${rest}개 문장은 유사성 이상이 없습니다.`:""}</p></div>`;
+ }
+ const maxTxt=(s.maxElem>0||s.maxMid>0)
+   ?`가장 유사한 문장과의 유사도는 초등 최고 ${Math.round(s.maxElem*100)}%, 중학교 최고 ${Math.round(s.maxMid*100)}%입니다.`
+   :"공통 내용어가 있는 유사 문장이 없었습니다.";
+ return `<div class="finding ok"><h4><span class="badge ok">적정</span>성취기준 유사성 검토 — 이상 없음</h4><p>${scope} 중복 의심·선행학습 의심·확인 필요로 적출된 문장이 없습니다.</p><p class="evidence"><b>판정 근거</b> · ${maxTxt}</p></div>`;
+}
 function renderDocFindings(){
  const box=$("#docFindings");
  if(!state.docs.length){box.innerHTML='<div class="empty">아직 진단 결과가 없습니다.</div>';return}
- if(!docFindings.length){box.innerHTML='<div class="finding ok"><h4><span class="badge ok">적정</span>자동 진단 지적 없음</h4><p>코드 체계, 핵심아이디어, 3범주 진술 형식, 성취기준 문장·코드의 특정 지역명, 성취기준 문장 유사도(초등 중복·중학교 선행학습 대조와 중학교 핵심 개념어 탐지), 차시별 지도계획, 평가계획 정합성에서 적출된 사항이 없습니다. 최종 판정은 원문 대조 후 확정하십시오.</p></div>';return}
- box.innerHTML=docFindings.map(f=>findingCard(f)).join("");
+ const simCard=similarityCardHtml();
+ if(!docFindings.length){box.innerHTML=simCard+'<div class="finding ok"><h4><span class="badge ok">적정</span>자동 진단 지적 없음</h4><p>코드 체계, 핵심아이디어, 3범주 진술 형식, 성취기준 문장·코드의 특정 지역명, 차시별 지도계획, 평가계획 정합성에서 적출된 사항이 없습니다. 최종 판정은 원문 대조 후 확정하십시오.</p></div>';return}
+ box.innerHTML=simCard+docFindings.map(f=>findingCard(f)).join("");
 }
 </script>
 <script>
