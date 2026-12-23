@@ -2136,7 +2136,8 @@ function extractSchoolStatements(lines){
    seg=seg.split(/\s+(?:(?:상|중|하|A|B|C|우수|보통|미흡|◎|○○|○|△)\s*(?:수준|등급)?\s*[:：]|(?:◎|○○|△)\s*(?=[가-힣]))/i)[0].trim();
    const sentEnd=seg.search(/\.\s/);
    if(sentEnd>=12)seg=seg.slice(0,sentEnd+1).trim();
-   if(compactKo(seg).length<12||stmtTokens(seg).length<3)return;
+   /* ‘마을의 변화를 탐색해요’처럼 짧은 성취기준도 종결·범주 점검 대상이다 */
+   if(compactKo(seg).length<8||stmtTokens(seg).length<3)return;
    const key=compactKo(seg);
    if(seen.has(key))return;
    seen.add(key);
@@ -2144,6 +2145,33 @@ function extractSchoolStatements(lines){
   });
  });
  return out;
+}
+/* 지적 대상을 의견 문장 안에 그대로 적기 위한 표시 도우미.
+   진단 카드의 인용문(quote)은 3단계 체크리스트·4단계 의견서로 넘어가지
+   않으므로, 어느 성취기준·어느 문장을 고쳐야 하는지는 detail 문장 자체에
+   코드와 문장을 넣어 전달한다. */
+function clipText(s,n){
+ const t=String(s||"").replace(/\s+/g," ").trim();
+ return t.length>(n||200)?t.slice(0,n||200)+"…":t;
+}
+function stmtTarget(code,text){return `성취기준 ${code} “${clipText(text,200)}”`}
+/* 문장의 끝부분(마지막 3어절) — 현재 종결이 무엇인지 짚어 줄 때 쓴다 */
+function stmtTail(text){
+ const words=String(text||"").replace(/\s+/g," ").trim()
+   .replace(/[.!?。…]+$/,"").split(" ").filter(Boolean);
+ return words.slice(-3).join(" ");
+}
+/* 종결만 기계적으로 바꿀 수 있는 경우의 수정 예시 문장.
+   ‘~할 수 있다’→‘~한다’, ‘태도를 지닌다’→‘태도를 기른다’만 제시하고,
+   ‘쓸 수 있다→쓴다’처럼 활용이 불규칙한 경우는 예시를 만들지 않는다. */
+function endingCandidate(text){
+ const t=String(text||"").replace(/\s+/g," ").trim();
+ let cand="";
+ if(/할\s*수\s*있\s*다\.?$/.test(t))
+   cand=t.replace(/할\s*수\s*있\s*다(\.)?$/,"한다$1");
+ else if(/태도를\s*지닌\s*다\.?$/.test(t))
+   cand=t.replace(/태도를\s*지닌\s*다(\.)?$/,"태도를 기른다$1");
+ return cand&&compactKo(cand)!==compactKo(t)?cand:"";
 }
 
 /* ================= 상태 ================= */
@@ -4071,6 +4099,7 @@ function runDocScan(){
   const ideaEntries=[];
   lines.forEach((l,idx)=>{if(/핵심\s*아이디어/.test(l))ideaEntries.push({line:l,idx})});
   const ideaLines=ideaEntries.map(e=>e.line);
+  const checkedIdeas=new Set(); /* 표 칸 핵심아이디어와 중복 지적 방지 */
   ideaEntries.forEach(({line:l,idx})=>{
     const m=l.match(/핵심\s*아이디어/);
     const rest=l.slice(m.index+m[0].length).replace(/^\s*[:：]?\s*/,"");
@@ -4082,13 +4111,14 @@ function runDocScan(){
     if(/^(지식이해|과정기능|가치태도|성취기준|영역)$/.test(compactKo(body)))return;
     body=joinContinuation(lines,idx,body,4,true);
     if(!body)return;
+    checkedIdeas.add(compactKo(body));
     const quote=("핵심아이디어 "+body).slice(0,220);
     const ss=sentences(body);
-    if(ss.length>=2)F(4,"영역별 핵심아이디어 1개 원칙 위반",`한 영역에 핵심아이디어가 ${ss.length}문장으로 나열되어 있습니다. 영역마다 핵심아이디어는 1개 문장으로 추상화·일반화해 제시하십시오.`,{doc:doc.name,quote,search:"핵심아이디어"});
+    if(ss.length>=2)F(4,"영역별 핵심아이디어 1개 원칙 위반",`핵심아이디어 “${clipText(body,220)}”가 ${ss.length}문장(${ss.map((s,i)=>`${i+1}) “${clipText(s,90)}”`).join(" ")})으로 나열되어 있습니다. 이 핵심아이디어를 영역마다 1개 문장으로 추상화·일반화해 제시하십시오.`,{doc:doc.name,quote,search:"핵심아이디어"});
     BANNED_IDEA.forEach(w=>{if(compactKo(body).includes(compactKo(w)))
-      F(4,"핵심아이디어에 구체적 산출물·활동명 포함",`핵심아이디어에 ‘${w}’ 같은 특정 산출물·활동명이 들어 있습니다. 핵심아이디어는 학년을 관통하는 일반화된 진술이어야 하므로 산출물·활동명은 교수·학습 내용으로 내리고 핵심아이디어에서 배제하십시오.`,{doc:doc.name,quote,search:"핵심아이디어"})});
+      F(4,"핵심아이디어에 구체적 산출물·활동명 포함",`핵심아이디어 “${clipText(body,200)}”에 ‘${w}’ 같은 특정 산출물·활동명이 들어 있습니다. 핵심아이디어는 학년을 관통하는 일반화된 진술이어야 하므로 ‘${w}’는 교수·학습 내용으로 내리고 이 핵심아이디어에서 배제하십시오.`,{doc:doc.name,quote,search:"핵심아이디어"})});
     if(compactKo(body).length>10&&!/다$/.test(stripSentenceTail(body)))
-      F(4,"핵심아이디어 진술 형태 확인",`핵심아이디어는 보편적 원리를 드러내는 일반화된 진술(‘~이다 / ~한다 / ~지닌다’)로 제시하는 것이 원칙입니다. 종결 표현을 점검하십시오.`,{doc:doc.name,quote,search:"핵심아이디어",level:"warn"});
+      F(4,"핵심아이디어 종결어미 확인",`수정·확인 대상은 핵심아이디어 “${clipText(body,200)}”입니다. 이 문장은 ‘${stmtTail(body)}’(으)로 끝나 일반화된 진술의 종결(‘~이다 / ~한다 / ~지닌다’)로 확인되지 않으니, 문장 끝부분을 그 형태로 고치십시오.`,{doc:doc.name,quote,search:"핵심아이디어",level:"warn"});
   });
   /* 내용 체계 3범주 진술 형식 — 표 칸이 나뉘거나 줄바꿈으로 진술이 끊겨도
      이어 붙여 보고, '실천의지'·'탐색 하기'처럼 띄어쓰기가 달라도 같은
@@ -4113,23 +4143,104 @@ function runDocScan(){
   const knowSample=catSample(/지식\s*[·ㆍ]?\s*이해/);
   const procSample=catSample(/과정\s*[·ㆍ]?\s*기능/);
   const valueSample=catSample(/가치\s*[·ㆍ]?\s*태도/);
+  /* 내용체계표가 표 형태(머리행: 영역 | 핵심아이디어 | 지식·이해 | 과정·기능 |
+     가치·태도)인 경우 머리행 열 위치로 다음 행들의 칸을 영역별로 읽는다.
+     라벨 뒤 문장만 보는 catSample은 머리행에서 멈춰 표 칸을 읽지 못하므로,
+     표 칸을 읽어야 어느 영역 어느 칸이 문제인지, 성취기준이 표의 어느
+     범주 요소를 결합했는지 대조할 수 있다. */
+  const CAT_NAME={know:"지식·이해",proc:"과정·기능",value:"가치·태도"};
+  const catTableRows=[];
+  lines.forEach((l,idx)=>{
+    const cells=l.split("|").map(x=>x.trim());
+    if(cells.length<3)return;
+    const col={};
+    cells.forEach((c,i)=>{const k=compactKo(c).replace(/[·ㆍ]/g,"");
+      if(k==="영역"||k==="내용영역")col.area=i;
+      else if(k==="핵심아이디어")col.idea=i;
+      else if(k==="지식이해")col.know=i;
+      else if(k==="과정기능")col.proc=i;
+      else if(k==="가치태도")col.value=i;});
+    if(["know","proc","value"].filter(k=>col[k]!==undefined).length<2)return;
+    if(col.area===undefined&&col.idea===undefined)return;
+    const missingCols=["know","proc","value"].filter(k=>col[k]===undefined);
+    for(let r=idx+1;r<Math.min(lines.length,idx+9);r++){
+      const row=lines[r].split("|").map(x=>x.trim());
+      if(row.length<3||findRawCodes(lines[r]).length)break;
+      if(/^(성취기준|평가계획|평가영역|단원명|차시별|총괄목표|세부목표|교재|지도교사)/.test(compactKo(row[0])))break;
+      const cell=k=>col[k]!==undefined?(row[col[k]]||""):"";
+      const entry={area:cell("area"),idea:cell("idea"),know:cell("know"),
+        proc:cell("proc"),value:cell("value"),header:l,missingCols};
+      if(!entry.idea&&!entry.know&&!entry.proc&&!entry.value)continue;
+      if(compactKo(entry.know).replace(/[·ㆍ]/g,"")==="지식이해"
+          ||compactKo(entry.proc).replace(/[·ㆍ]/g,"")==="과정기능")continue;
+      if(!catTableRows.some(e=>compactKo(e.area+e.idea+e.know+e.proc+e.value)
+          ===compactKo(entry.area+entry.idea+entry.know+entry.proc+entry.value)))
+        catTableRows.push(entry);
+    }
+  });
+  /* 표 머리행에 범주 칸 자체가 없으면 어느 표의 어느 칸이 빠졌는지 짚는다 */
+  const missingColSeen=new Set();
+  catTableRows.forEach(e=>e.missingCols.forEach(k=>{
+    if(missingColSeen.has(k))return;missingColSeen.add(k);
+    F(4,`내용체계표에 ${CAT_NAME[k]} 칸 확인 필요`,
+      `내용체계표 머리행 “${clipText(e.header,160)}”에 ‘${CAT_NAME[k]}’ 칸이 없습니다${e.area?` (‘${e.area}’ 영역 행 기준)`:""}. 지식·이해, 과정·기능, 가치·태도 3범주 칸을 모두 두고 영역별로 채웠는지 원문에서 확인하십시오.`,
+      {doc:doc.name,quote:e.header.slice(0,200),search:"핵심아이디어",level:"warn"});
+  }));
   if(isCurrDoc){
     const missingCats=[["지식·이해",knowSample],["과정·기능",procSample],["가치·태도",valueSample]]
-      .filter(([,v])=>v===null).map(([n])=>n);
+      .filter(([,v])=>v===null).map(([n])=>n)
+      .filter(n=>![...missingColSeen].some(k=>CAT_NAME[k]===n));
     if(missingCats.length)
       F(4,"내용 체계 3범주 확인 필요",`내용 체계에서 ‘${missingCats.join(", ")}’ 범주 표제를 찾지 못했습니다. 지식·이해, 과정·기능, 가치·태도 3범주를 모두 포함했는지 원문에서 확인하십시오.`,{doc:doc.name,level:"warn"});
-    if(!ideaLines.length)
+    if(!ideaLines.length&&!catTableRows.some(e=>e.idea))
       F(4,"핵심아이디어 확인 필요",`교육과정 문서에서 핵심아이디어 진술을 찾지 못했습니다. 내용 영역마다 핵심아이디어(일반화된 내용) 1개를 제시했는지 확인하십시오.`,{doc:doc.name,level:"warn"});
   }
-  if(knowSample&&compactKo(knowSample).length>4&&compactKo(knowSample).includes("하기"))
-    F(4,"지식·이해 진술 형식 확인",`지식·이해 범주는 명사형 개념·원리로 진술하는 것이 원칙입니다. 아래 진술의 ‘~하기’ 동사형 표현이 과정·기능 범주와 섞이지 않았는지 확인하십시오.`,{doc:doc.name,quote:("지식·이해 "+knowSample).slice(0,200),level:"warn"});
-  if(procSample&&compactKo(procSample).length>4&&!compactKo(procSample).includes("하기")&&!PROC_STEMS.some(v=>compactKo(procSample).includes(v)))
-    F(4,"과정·기능 진술 형식 확인",`과정·기능 범주는 외현적 행동동사(탐색하기, 조사하기, 분석하기, 비교하기, 설계하기, 표현하기, 성찰하기, 실천하기 등)로 진술하십시오. 아래 진술에서 행동동사가 확인되지 않습니다.`,{doc:doc.name,quote:("과정·기능 "+procSample).slice(0,200),level:"warn"});
-  if(valueSample&&compactKo(valueSample).length>4&&!VALUE_ENDS.some(v=>compactKo(valueSample).includes(compactKo(v))))
-    F(4,"가치·태도 진술 형식 확인",`가치·태도 범주는 명사형 어미(민감성, 감수성, 균형 있는 관점, 실천 의지, 유용성 인식, 책임감 등)로 진술하십시오. 아래 진술에서 명사형 가치·태도 표현이 확인되지 않습니다.`,{doc:doc.name,quote:("가치·태도 "+valueSample).slice(0,200),level:"warn"});
+  /* 3범주 진술 형식은 칸마다, 어느 영역 어느 칸의 어떤 표현인지 적어 지적한다 */
+  const catEntries=catTableRows.length?catTableRows
+    :(knowSample||procSample||valueSample)
+      ?[{area:"",idea:"",know:knowSample||"",proc:procSample||"",value:valueSample||""}]:[];
+  const catCellSeen=new Set();
+  catEntries.forEach(e=>{
+    const where=e.area?`내용체계표 ‘${e.area}’ 영역의 `:"내용체계표 ";
+    const fresh=(k,v)=>{const key=k+"|"+compactKo(v);
+      if(catCellSeen.has(key))return false;catCellSeen.add(key);return true};
+    if(e.know&&compactKo(e.know).length>4&&compactKo(e.know).includes("하기")&&fresh("know",e.know)){
+      const verbs=[...new Set(e.know.match(/[가-힣]{2,}하기/g)||[])].slice(0,4);
+      F(4,`지식·이해 진술 형식 확인${e.area?" — "+e.area:""}`,
+        `수정·확인 대상은 ${where}지식·이해 칸 “${clipText(e.know,160)}”입니다. 이 칸에 동사형 표현 ${verbs.length?verbs.map(v=>`‘${v}’`).join(", "):"‘~하기’"}가 들어 있어 과정·기능 범주와 섞인 것으로 보입니다. 지식·이해 칸은 명사형 개념·원리로 바꾸고, 행동 표현은 과정·기능 칸으로 옮기십시오.`,
+        {doc:doc.name,quote:(e.area?e.area+" ":"")+"지식·이해 "+e.know.slice(0,180),level:"warn"});
+    }
+    if(e.proc&&compactKo(e.proc).length>4&&!compactKo(e.proc).includes("하기")
+        &&!PROC_STEMS.some(v=>compactKo(e.proc).includes(v))&&fresh("proc",e.proc))
+      F(4,`과정·기능 진술 형식 확인${e.area?" — "+e.area:""}`,
+        `수정·확인 대상은 ${where}과정·기능 칸 “${clipText(e.proc,160)}”입니다. 이 칸에서 외현적 행동동사가 확인되지 않으니, ‘탐색하기·조사하기·분석하기·비교하기·설계하기·표현하기·성찰하기·실천하기’처럼 행동동사 ‘~하기’ 형태로 바꿔 쓰십시오.`,
+        {doc:doc.name,quote:(e.area?e.area+" ":"")+"과정·기능 "+e.proc.slice(0,180),level:"warn"});
+    if(e.value&&compactKo(e.value).length>4
+        &&!VALUE_ENDS.some(v=>compactKo(e.value).includes(compactKo(v)))&&fresh("value",e.value))
+      F(4,`가치·태도 진술 형식 확인${e.area?" — "+e.area:""}`,
+        `수정·확인 대상은 ${where}가치·태도 칸 “${clipText(e.value,160)}”입니다. 이 칸에서 명사형 가치·태도 표현이 확인되지 않으니, ‘민감성·감수성·균형 있는 관점·실천 의지·유용성 인식·책임감’처럼 명사형 어미로 바꿔 쓰십시오.`,
+        {doc:doc.name,quote:(e.area?e.area+" ":"")+"가치·태도 "+e.value.slice(0,180),level:"warn"});
+    /* 표 칸 핵심아이디어의 문장 수·종결도 영역과 문장을 적어 지적한다 */
+    if(e.idea&&compactKo(e.idea).length>10&&!checkedIdeas.has(compactKo(e.idea))){
+      checkedIdeas.add(compactKo(e.idea));
+      const ss=sentences(e.idea);
+      if(ss.length>=2)
+        F(4,`영역별 핵심아이디어 1개 원칙 위반${e.area?" — "+e.area:""}`,
+          `${where}핵심아이디어 “${clipText(e.idea,220)}”가 ${ss.length}문장(${ss.map((s,i)=>`${i+1}) “${clipText(s,90)}”`).join(" ")})으로 나열되어 있습니다. 이 핵심아이디어를 영역마다 1개 문장으로 추상화·일반화해 제시하십시오.`,
+          {doc:doc.name,quote:("핵심아이디어 "+e.idea).slice(0,220),search:"핵심아이디어"});
+      else if(!/다$/.test(stripSentenceTail(e.idea)))
+        F(4,`핵심아이디어 종결어미 확인${e.area?" — "+e.area:""}`,
+          `수정·확인 대상은 ${where}핵심아이디어 “${clipText(e.idea,200)}”입니다. 이 문장은 ‘${stmtTail(e.idea)}’(으)로 끝나 일반화된 진술의 종결(‘~이다 / ~한다 / ~지닌다’)로 확인되지 않으니, 문장 끝부분을 그 형태로 고치십시오.`,
+          {doc:doc.name,quote:("핵심아이디어 "+e.idea).slice(0,220),search:"핵심아이디어",level:"warn"});
+    }
+  });
   const codeAreas=new Set(stdCodes.concat(oldCodes.map(p=>p.norm)).map(c=>(c.match(/(\d{2})-\d{2}\]/)||[])[1]).filter(Boolean));
-  if(codeAreas.size&&ideaLines.length&&ideaLines.length<codeAreas.size)
-    F(4,"내용 영역 수와 핵심아이디어 수 불일치",`성취기준 영역은 ${codeAreas.size}개(${[...codeAreas].join(", ")})인데 핵심아이디어는 ${ideaLines.length}개만 제시되어 있습니다. 영역별로 핵심아이디어 1개씩 1:1로 대응시키십시오.`,{doc:doc.name});
+  /* 표 형태에서는 머리행 1줄이 아니라 표 행의 핵심아이디어 칸 수가 기준이다 */
+  const ideaCount=catTableRows.length
+    ?new Set(catTableRows.map(e=>compactKo(e.idea)).filter(Boolean)).size
+    :ideaLines.length;
+  if(codeAreas.size&&ideaCount&&ideaCount<codeAreas.size)
+    F(4,"내용 영역 수와 핵심아이디어 수 불일치",`성취기준 영역은 ${codeAreas.size}개(${[...codeAreas].join(", ")})인데 핵심아이디어는 ${ideaCount}개만 제시되어 있습니다. 영역별로 핵심아이디어 1개씩 1:1로 대응시키십시오.`,{doc:doc.name});
   /* 설계 참고 기준: 내용 영역은 핵심 1개 영역으로 제시해 문서 개발 부담을 줄인다.
      공식 체크리스트는 영역별 핵심아이디어 1개를 전제로 하므로, 영역이 여럿이어도
      ‘수정’으로 단정하지 않고 핵심 1개로 좁힐 수 있는지 확인 필요로만 표시한다. */
@@ -4156,44 +4267,114 @@ function runDocScan(){
   lines.filter(l=>/^\[[^\]]+\d{2}-\d{2}\]/.test(l)).forEach(l=>{
     const headCode=findRawCodes(l)[0];
     if(headCode&&parseCode(headCode).kind==="nat")return; /* 국가교육과정 인용 줄은 개발 성취기준 점검이 아님 */
+    const lineCode=headCode?parseCode(headCode).norm:"";
+    const lineBody=l.replace(/^\[[^\]]+\]\s*/,"").replace(/^\|\s*/,"");
+    const lineTarget=lineCode?stmtTarget(lineCode,lineBody):`성취기준 “${clipText(lineBody,200)}”`;
     BANNED_IDEA.forEach(w=>{if(compactKo(l).includes(compactKo(w)))
-      F(4,"성취기준에 지엽적 산출물 열거",`성취기준에 ‘${w}’ 같은 지엽적 산출물·활동이 열거되어 있습니다. 성취기준은 범주 결합 진술로 간결화하고 산출물은 교수·학습 내용으로 내리십시오.`,{doc:doc.name,quote:l.slice(0,220),level:"warn"})});
+      F(4,`성취기준에 지엽적 산출물 열거${lineCode?" — "+lineCode:""}`,`수정·확인 대상은 ${lineTarget}입니다. 이 문장에 ‘${w}’ 같은 지엽적 산출물·활동이 열거되어 있으니, 성취기준은 범주 결합 진술로 간결화하고 ‘${w}’는 교수·학습 내용으로 내리십시오.`,{doc:doc.name,quote:l.slice(0,220),search:lineCode,level:"warn"})});
     if(doc.grade&&doc.grade<=4&&/(분수의나눗셈|비례식|원의넓이|소수의곱셈|각기둥|입체도형의겉넓이)/.test(compactKo(l)))
-      F(4,"선행학습 유발 진술 의심",`상위 학년군 수준의 내용이 포함되어 있어 공교육정상화법상 선행학습을 유발할 수 있습니다. 기존 성취기준 재구조화(내용 요소 변경, 사례 구체화, 수준 하향 변경)는 허용되나 수준을 높여 제시하지 마십시오.`,{doc:doc.name,quote:l.slice(0,220)});
+      F(4,`선행학습 유발 진술 의심${lineCode?" — "+lineCode:""}`,`수정 대상은 ${lineTarget}입니다. 이 문장에 상위 학년군 수준의 내용이 포함되어 있어 공교육정상화법상 선행학습을 유발할 수 있습니다. 기존 성취기준 재구조화(내용 요소 변경, 사례 구체화, 수준 하향 변경)는 허용되나 수준을 높여 제시하지 마십시오.`,{doc:doc.name,quote:l.slice(0,220),search:lineCode});
     /* 성취기준 장문화: 90자 초과 또는 연결어미 과다 */
-    const stmtBody=l.replace(/^\[[^\]]+\]\s*/,"");
+    const stmtBody=lineBody;
     const stmtLen=stmtBody.replace(/\s/g,"").length;
     const connectives=(stmtBody.match(/(하고|하며|하여|하면서|으며|면서|거나|지만|는데|도록|함으로써)(?=[\s,])/g)||[]).length;
     if(stmtLen>90||(stmtLen>70&&connectives>=3))
-      F(4,"성취기준 장문화 의심",`성취기준이 공백 제외 ${stmtLen}자${connectives?`, 연결어미 ${connectives}회`:""}로 길게 진술되어 있습니다. 성취기준은 범주 결합을 유지하되 한 문장으로 간결화하고, 세부 내용·활동은 교수·학습 내용으로 내리십시오.`,
-        {doc:doc.name,quote:l.slice(0,220),level:"warn"});
+      F(4,`성취기준 장문화 의심${lineCode?" — "+lineCode:""}`,`수정·확인 대상은 ${lineTarget}입니다. 이 문장이 공백 제외 ${stmtLen}자${connectives?`, 연결어미 ${connectives}회`:""}로 길게 진술되어 있으니, 범주 결합을 유지하되 한 문장으로 간결화하고 세부 내용·활동은 교수·학습 내용으로 내리십시오.`,
+        {doc:doc.name,quote:l.slice(0,220),search:lineCode,level:"warn"});
   });
   /* 성취기준 진술 기준: 2범주 이상 결합, 과정·기능 동사 활용, ‘~한다’ 종결,
-     지나치게 구체적·지엽적이지 않은 포괄적 진술. 어휘 기반 추정이라 모두 확인 필요로 표시한다. */
+     지나치게 구체적·지엽적이지 않은 포괄적 진술. 어휘 기반 추정이라 모두
+     확인 필요로 표시하되, 어느 성취기준의 어느 표현이 확인되고 어느 범주가
+     빠졌는지를 의견 문장 안에 적어 재검토 때 바로 찾을 수 있게 한다.
+     범주 대조는 일반 어휘뿐 아니라 이 문서 내용체계표 칸에 적힌 요소
+     (예: 지식·이해 칸 ‘먹이사슬’, 과정·기능 칸 ‘탐색하기’)가 성취기준
+     문장에 실제로 들어갔는지도 함께 본다. */
+  const CAT_ADD={
+    know:"이해할 개념·원리·특징 같은 지식·이해 요소",
+    proc:"내용체계표 과정·기능 칸의 행동동사(탐색·조사·분석·표현 등)를 활용한 서술어",
+    value:"책임감·실천 의지·존중 같은 가치·태도 요소"};
+  const tableTokens={know:[],proc:[],value:[]};
+  catEntries.forEach(e=>["know","proc","value"].forEach(k=>{
+    String(e[k]||"").split(/[,·ㆍ\/;]/).forEach(part=>{
+      const phrase=part.trim().replace(/(하기|하는|한다)$/,"").trim();
+      /* 과정·기능은 구 전체(‘인터뷰하기’→‘인터뷰’)만 대조한다. ‘마을
+         탐색하기’를 낱말로 쪼개면 ‘마을’만 있어도 과정·기능으로 오인한다.
+         지식·이해·가치·태도는 구 전체와 중심 명사(마지막 낱말)만 대조한다.
+         ‘마을 사랑’의 ‘마을’, ‘마을의 특징’의 ‘마을의’ 같은 수식어는
+         그 범주 요소가 아니므로 낱말 전체를 쪼개 대조하지 않는다. */
+      const phraseWords=phrase.split(/\s+/).filter(Boolean);
+      const words=[phrase].concat(
+        k!=="proc"&&compactKo(phrase).length<=20&&phraseWords.length>1
+          ?[phraseWords[phraseWords.length-1]]:[]);
+      words.forEach(w=>{
+        const t=/^(및|등|대한|위한|통해|관련|있는|없는|수|것|때|중|후|전|간|내|외)$/.test(w.trim())?"":w.trim();
+        if(compactKo(t).length>=2&&compactKo(t).length<=14
+            &&!/^(지식이해|과정기능|가치태도|핵심아이디어|성취기준|영역)$/.test(compactKo(t))
+            &&!tableTokens[k].includes(t))tableTokens[k].push(t);
+      });
+    });
+  }));
   const schoolStmts=extractSchoolStatements(lines);
   schoolStmts.forEach(st=>{
     const quote=(st.code+" "+st.text).slice(0,220);
+    const target=stmtTarget(st.code,st.text);
     /* 띄어쓰기·줄바꿈이 달라도 같은 표현으로 보도록 공백을 제거해 대조한다 */
     const stmtCompact=compactKo(st.text);
-    const cats=Object.values(catWords).filter(ws=>ws.some(w=>stmtCompact.includes(w))).length;
-    if(cats<2)
-      F(4,"성취기준 범주 결합 확인",`성취기준은 내용 체계표의 지식·이해, 과정·기능, 가치·태도 중 2개 이상 범주를 결합해 진술하는 것이 원칙입니다. 아래 진술은 한 범주에 치우친 것으로 보이니 결합 여부를 확인하십시오.`,{doc:doc.name,quote,search:st.code,level:"warn"});
-    if(!PROC_STEMS.some(v=>stmtCompact.includes(v)))
-      F(4,"성취기준 과정·기능 동사 확인",`성취기준 서술어는 내용 체계표 과정·기능 범주의 외현적 행동동사를 활용하는 것이 원칙입니다. 아래 진술에서 과정·기능 동사가 확인되지 않으니 점검하십시오.`,{doc:doc.name,quote,search:st.code,level:"warn"});
+    const catHits={};
+    ["know","proc","value"].forEach(k=>{
+      const fromTable=tableTokens[k].filter(t=>stmtCompact.includes(compactKo(t)));
+      const fromWords=catWords[k].filter(w=>stmtCompact.includes(w));
+      /* 내용체계표 칸 요소를 먼저, 긴 표현을 먼저 보여 주되
+         ‘마을의 특징’ 속 ‘특징’처럼 긴 표현에 포함된 짧은 표현은 뺀다 */
+      const hits=[...new Set(fromTable.concat(fromWords))]
+        .sort((a,b)=>compactKo(b).length-compactKo(a).length);
+      catHits[k]=hits.filter((w,i)=>!hits.some((o,j)=>j<i
+        &&compactKo(o).includes(compactKo(w)))).slice(0,4);
+    });
+    const present=["know","proc","value"].filter(k=>catHits[k].length);
+    const missing=["know","proc","value"].filter(k=>!catHits[k].length);
+    const hitsTxt=k=>catHits[k].length?catHits[k].map(w=>`‘${w}’`).join(", "):"확인 안 됨";
+    const catEvidence=`범주별 확인 표현 — 지식·이해: ${hitsTxt("know")} / 과정·기능: ${hitsTxt("proc")} / 가치·태도: ${hitsTxt("value")}`
+      +(catEntries.length?" (이 문서 내용체계표 칸 요소와 일반 범주 어휘를 함께 대조)":" (내용체계표 칸을 읽지 못해 일반 범주 어휘로만 대조)");
+    if(present.length<2){
+      const presentTxt=present.length
+        ?`이 문장에서 확인되는 범주는 ${present.map(k=>`${CAT_NAME[k]}(${hitsTxt(k)})`).join(", ")}뿐입니다`
+        :"이 문장에서 지식·이해, 과정·기능, 가치·태도 어느 범주의 표현도 확인되지 않습니다";
+      F(4,`성취기준 범주 결합 확인 — ${st.code}`,
+        `수정·확인 대상은 ${target}입니다. 성취기준은 내용체계표의 지식·이해, 과정·기능, 가치·태도 중 2개 이상 범주를 결합해 진술하는 것이 원칙인데, ${presentTxt}. ${missing.map(k=>CAT_NAME[k]).join(", ")} 범주 표현은 확인되지 않으니, 빠진 범주 중 최소 1개(${missing.map(k=>CAT_ADD[k]).join(" 또는 ")})를 이 문장에 결합해 다시 쓰십시오.`,
+        {doc:doc.name,quote,search:st.code,level:"warn",evidence:catEvidence});
+    }else if(!catHits.proc.length){
+      /* 범주 결합은 됐으나 과정·기능 동사가 없는 경우만 따로 지적한다.
+         결합 자체가 안 된 경우는 위 카드에 과정·기능 누락까지 적혀 있다. */
+      F(4,`성취기준 과정·기능 동사 확인 — ${st.code}`,
+        `수정·확인 대상은 ${target}입니다. 이 문장은 ${present.map(k=>CAT_NAME[k]).join(", ")} 범주 표현(${present.map(k=>hitsTxt(k)).join(" / ")})은 확인되나 과정·기능 행동동사가 확인되지 않습니다. 서술어 ‘${stmtTail(st.text)}’를 내용체계표 과정·기능 칸의 외현적 행동동사(탐색·조사·분석·비교·설계·표현·성찰·실천 등)를 활용한 ‘~한다’ 형태로 고치십시오.`,
+        {doc:doc.name,quote,search:st.code,level:"warn",evidence:catEvidence});
+    }
     const ending=stripSentenceTail(st.text);
-    if(/(할)?수있다$|태도를지닌다$/.test(ending))
-      F(4,"성취기준 종결어미 미통일",`성취기준 종결어미는 ‘~한다’ 형태의 현재형 서술로 통일해야 합니다. 아래 진술의 ‘~수 있다’·‘~태도를 지닌다’ 종결을 과정·기능 동사의 ‘~한다’ 형태로 고치십시오.`,{doc:doc.name,quote,search:st.code});
-    else if(!/[가-힣]다$/.test(ending))
+    if(/(할)?수있다$|태도를지닌다$/.test(ending)){
+      const badTail=/태도를지닌다$/.test(ending)?"태도를 지닌다":"~수 있다";
+      const cand=endingCandidate(st.text);
+      F(4,`성취기준 종결어미 미통일 — ${st.code}`,
+        `수정 대상은 ${target}입니다. 이 문장의 종결 ‘${stmtTail(st.text)}’ 중 ‘${badTail}’ 부분을 과정·기능 동사의 ‘~한다’ 현재형 서술로 고치십시오.${cand?` 수정 예시: “${clipText(cand,200)}”`:""}`,
+        {doc:doc.name,quote,search:st.code});
+    }else if(!/[가-힣]다$/.test(ending))
       /* 기른다·익힌다·나눈다·살핀다·찾는다·만든다처럼 ㄴ다/는다로 끝나는
          현재형 서술은 정상 종결이므로 지적하지 않는다. ‘~요/ ~음/ ~임/
          명사형’처럼 서술형 종결이 아닌 경우만 확인 필요로 표시한다.
          '탐구 한 다'처럼 종결 부분이 띄어 써 있어도 위 공백 제거로 인정한다. */
-      F(4,"성취기준 종결어미 확인",`성취기준은 과정·기능 동사의 현재형 서술(‘~한다’·‘~기른다’·‘~찾는다’ 등 ㄴ다/는다 종결)로 진술하는 것이 원칙입니다. 아래 진술의 종결 표현이 서술형인지 확인하십시오.`,{doc:doc.name,quote,search:st.code,level:"warn"});
-    if(/\d+\s*(가지|종류|회 이상|개 이상)/.test(st.text))
-      F(4,"성취기준 포괄적 진술 확인",`성취기준은 교사의 유연한 수업 재량권을 위해 지나치게 구체적이거나 지엽적인 행동 단위 진술을 피하고 포괄적으로 진술하는 것이 원칙입니다. 아래 진술의 수치·개수 한정이 필요한지 확인하십시오.`,{doc:doc.name,quote,level:"warn"});
+      F(4,`성취기준 종결어미 확인 — ${st.code}`,
+        `수정·확인 대상은 ${target}입니다. 이 문장은 ‘${stmtTail(st.text)}’(으)로 끝나 과정·기능 동사의 현재형 서술(‘~한다’·‘~기른다’·‘~찾는다’ 등 ㄴ다/는다 종결)로 확인되지 않으니, 문장 끝부분을 그 형태로 고치십시오.`,
+        {doc:doc.name,quote,search:st.code,level:"warn"});
+    const numLimit=st.text.match(/\d+\s*(?:가지|종류|회 이상|개 이상)/);
+    if(numLimit)
+      F(4,`성취기준 포괄적 진술 확인 — ${st.code}`,
+        `수정·확인 대상은 ${target}입니다. 이 문장의 ‘${numLimit[0]}’ 같은 수치·개수 한정은 교사의 유연한 수업 재량권을 좁힐 수 있으니, 지나치게 구체적·지엽적인 행동 단위 진술이 되지 않게 포괄적으로 다시 쓰십시오.`,
+        {doc:doc.name,quote,search:st.code,level:"warn"});
     const stmtKey=st.text.replace(/\s/g,"");
     if(stmtOwners[stmtKey]&&stmtOwners[stmtKey]!==doc.name)
-      F(4,"문서 간 동일 성취기준 문장 확인",`아래 성취기준 문장이 ‘${stmtOwners[stmtKey]}’ 문서와 동일합니다. 학년·활동이 다르면 내용 요소와 성취기준의 심화도로 위계가 드러나게 차별화했는지 확인하십시오.`,{doc:doc.name,quote,level:"warn"});
+      F(4,`문서 간 동일 성취기준 문장 확인 — ${st.code}`,
+        `수정·확인 대상은 ${target}입니다. 이 문장이 ‘${stmtOwners[stmtKey]}’ 문서의 성취기준 문장과 동일하니, 학년·활동이 다르면 내용 요소와 성취기준의 심화도로 위계가 드러나게 차별화했는지 확인하십시오.`,
+        {doc:doc.name,quote,search:st.code,level:"warn"});
     else stmtOwners[stmtKey]=doc.name;
   });
   /* 국가교육과정 중복: 코드가 아니라 문장 유사도로 판정한다(NAT_RAW 주석 참조).
@@ -4585,7 +4766,7 @@ function renderChecklist(){
    ${reasons.length?`<div class="auto-reasons"><strong>자동 검증 사유</strong><ul>${reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div>`:""}
    ${warns.length?`<div class="warn-reasons"><strong>확인 필요 (자동 판정에는 반영되지 않음 — 원문 확인 후 판정하십시오)</strong><ul>${warns.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div>`:""}
    <div class="phrases">${c.phrases.map(p=>`<button class="phrase" data-phrase="${c.no}" data-text="${esc(p)}">+ ${esc(p)}</button>`).join("")}
-   ${reasons.length?`<button class="phrase" data-auto-opinion="${c.no}">+ 자동 사유를 의견으로 삽입</button>`:""}</div>
+   ${reasons.length?`<button class="phrase" data-auto-opinion="${c.no}">+ 자동 사유를 의견으로 삽입</button>`:""}${warns.length?`<button class="phrase" data-warn-opinion="${c.no}">+ 확인 필요 사유를 의견으로 삽입</button>`:""}</div>
    <textarea data-opinion="${c.no}" placeholder="컨설팅 의견 (의견서 표 2에 반영됩니다)">${esc(state.opinions[c.no])}</textarea>
   </div>`}).join("");
  box.querySelectorAll("[data-judge]").forEach(b=>b.addEventListener("click",()=>{
@@ -4604,6 +4785,24 @@ function renderChecklist(){
    const head="○ "+CHECKS[no-1].cat+" 점검 결과";
    const body=(autoReasons[no]||[]).map(r=>"- "+r).join("\n");
    state.opinions[no]=head+"\n"+body;state.checks[no]="bad";
+   renderChecklist();updateKpis();
+ }));
+ /* 확인 필요 사유(범주 결합 등)는 자동 판정에 반영되지 않으므로, 컨설턴트가
+    원문을 확인한 뒤 이 버튼으로 골라 의견에 넣는다. 기존 의견 뒤에 덧붙인다. */
+ box.querySelectorAll("[data-warn-opinion]").forEach(b=>b.addEventListener("click",()=>{
+   const no=b.dataset.warnOpinion;
+   const lines=(warnReasons[no]||[]).filter(r=>!state.opinions[no].includes(r))
+     .map(r=>"- "+r);
+   if(lines.length){
+     /* 의견 칸이 비어 있으면 자동 사유를 먼저 채워, 확인 필요 사유를 넣었다고
+        종결어미 미통일 같은 자동 수정 사유가 의견서에서 빠지지 않게 한다 */
+     const seed=state.opinions[no].trim()
+       ?state.opinions[no].replace(/\n?$/,"\n")
+       :"○ "+CHECKS[no-1].cat+" 점검 결과\n"
+         +(autoReasons[no]||[]).map(r=>"- "+r+"\n").join("");
+     state.opinions[no]=seed+lines.join("\n");
+   }
+   state.checks[no]="bad";
    renderChecklist();updateKpis();
  }));
  box.querySelectorAll("[data-opinion]").forEach(t=>t.addEventListener("input",()=>{state.opinions[t.dataset.opinion]=t.value}));
@@ -4633,6 +4832,11 @@ function opinionFor(c){
  if(state.opinions[c.no].trim())return state.opinions[c.no];
  const r=autoReasons[c.no]||[];
  if(r.length)return "○ "+c.cat+" 점검 결과\n"+r.map(x=>"- "+x).join("\n");
+ /* 자동 적출 없이 컨설턴트가 ‘수정’으로 판정한 항목은 확인 필요 사유
+    (어느 성취기준·어느 문장인지 적힌 문장)를 의견으로 쓴다 */
+ const w=warnReasons[c.no]||[];
+ if(w.length&&state.checks[c.no]==="bad")
+   return "○ "+c.cat+" 점검 결과\n"+w.map(x=>"- "+x).join("\n");
  return "○ "+c.cat+"\n- 위 체크 항목을 보완해 수정·제출할 것";
 }
 /* 컨설턴트 표기: 입력된 항목만 이어 붙이고, 모두 비어 있으면 슬래시만 출력하지 않는다 */
