@@ -141,9 +141,6 @@ td .calc{font-weight:800}
 .finding h4{margin:0 0 4px;font-size:14.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .finding p{margin:3px 0;font-size:13.5px;color:#33475c;white-space:pre-wrap;word-break:break-word}
 .finding .quote{background:#f6f8fa;border-radius:7px;padding:7px 10px;font-size:13px}
-.finding.clickable{cursor:pointer}
-.finding.clickable:hover,.finding.clickable:focus-visible{border-color:var(--teal);outline:2px solid rgba(14,124,134,.25);outline-offset:1px}
-.finding .goto{margin-top:6px;font-size:12px;font-weight:700;color:var(--teal)}
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .vs>div{border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:13px;background:#fbfcfd}
 .vs h5{margin:0 0 4px;font-size:12px;color:var(--mut)}
@@ -2657,15 +2654,14 @@ function renderHoursReport(){
    </article>`).join("")}
   </div>`;
 }
-function findingCard(f,idx){
+function findingCard(f){
  const lv=f.level==="warn"?"warn":f.level==="ok"?"ok":"bad";
  const badge=f.level==="warn"?`<span class="badge warn">${f.no?"연번 "+f.no+" ":""}확인 필요</span>`:f.level==="ok"?'<span class="badge ok">적정</span>':`<span class="badge bad">연번 ${f.no} 수정</span>`;
- const clickable=f.doc&&idx!==undefined;
- return `<div class="finding ${lv}${clickable?" clickable":""}"${clickable?` data-finding="${idx}" tabindex="0" role="button" title="누르면 원문의 해당 위치로 이동합니다"`:""}><h4>${badge}${esc(f.title)}${f.doc?` <span class="badge gray">${esc(f.doc)}</span>`:""}</h4>
+ /* 파일명 블럭과 '원문 위치 보기'는 빼고, 실제 오류 문장(인용)과 의견만 보여준다 */
+ return `<div class="finding ${lv}"><h4>${badge}${esc(f.title)}</h4>
  ${f.quote?`<p class="quote">${esc(f.quote)}</p>`:""}<p>${esc(f.detail)}</p>
  ${f.vs?`<div class="vs"><div><h5>${esc((f.vsHeads||[])[0]||"학교 성취기준")}</h5>${esc(f.vs[0])}</div><div><h5>${esc((f.vsHeads||[])[1]||"중복 의심 국가교육과정 성취기준")}</h5>${esc(f.vs[1])}</div></div>`:""}
- ${f.evidence?`<p class="evidence"><b>판정 근거</b> · ${esc(f.evidence)}</p>`:""}
- ${clickable?'<p class="goto">원문 위치 보기 →</p>':""}</div>`;
+ ${f.evidence?`<p class="evidence"><b>판정 근거</b> · ${esc(f.evidence)}</p>`:""}</div>`;
 }
 </script>
 <script>
@@ -3152,6 +3148,7 @@ function extractDocHours(docs){
   let curGk=curGrade?(curGrade<=4?"g34":"g56"):null;
   if(curGrade)grades.add(curGrade);
   let header=null; /* 편성표 머리행 열 구성 */
+  let inHoursTable=false; /* 교육과정 편성표 구간(창체 소계 판정에 사용) */
   /* 병합 행 블록: 같은 교과의 고시과목 행과 학교자율시간 행을 모아 직접 합산한다 */
   const blocks=new Map();
   let pendingOrphans=[],lastSubject=null;
@@ -3341,8 +3338,45 @@ function extractDocHours(docs){
     if(idx>=0&&lines[idx+1])return lines[idx+1].trim();
    }return "";
   };
+  /* PDF 편성표의 세로로 쌓인 칸 읽기.
+     한글 PDF에서는 기준시수 칸이 '272' / '(±54)', 증감범위 칸이 '218' / '~' / '326'
+     처럼 줄마다 쪼개져 찍히고, 그 뒤에 학기별 편성시수 행이 한 줄로 오며,
+     병합된 학년군 합계 칸 값(예: 사회/도덕 교과군 합계 281, 국어 416)이
+     그 다음 줄에 홀로 찍힌다. 이 구조를 통째로 알아보고 기준·범위 숫자를
+     편성시수와 분리한다. 앞부분만 읽으면 기준시수 272를 사회 편성시수로
+     오인해 도덕 67과 더한 339 같은 오진이 생긴다. */
+  function stackedRow(li,initialNums){
+    const singleNum=t=>{const c=String(t||"").replace(/\s/g,"");
+      return /^-?\d{1,4}(,\d{3})?$/.test(c)?num(c):null};
+    let idx=li+1,baseVal=null;
+    if(initialNums.length===1)baseVal=initialNums[0];
+    else if(!initialNums.length){baseVal=singleNum(lines[idx]);if(baseVal===null)return null;idx++}
+    else return null;
+    const pm=String(lines[idx]||"").replace(/\s/g,"").match(/^\([±+](\d+)\)$/);
+    if(!pm)return null;
+    const delta=+pm[1];idx++;
+    let lo=null,hi=null;
+    const rangeLine=String(lines[idx]||"").replace(/\s/g,"").match(/^(\d{1,4})~(\d{1,4})$/);
+    if(rangeLine){lo=+rangeLine[1];hi=+rangeLine[2];idx++}
+    else{
+      lo=singleNum(lines[idx]);if(lo===null)return null;idx++;
+      if(String(lines[idx]||"").trim()==="~")idx++;
+      hi=singleNum(lines[idx]);if(hi===null)return null;idx++;
+    }
+    /* 기준·증감폭(±20%)·범위(80~120%, 체육·예술은 하한=기준)가 맞아야 편성표 칸으로 본다 */
+    if(!(lo<hi&&baseVal>=lo&&baseVal<=hi))return null;
+    if(Math.abs(delta-baseVal*.2)>2)return null;
+    if(Math.abs(hi-baseVal*1.2)>2)return null;
+    if(!(Math.abs(lo-Math.ceil(baseVal*.8))<=1||lo===baseVal))return null;
+    const rowLine=String(lines[idx]||"").trim();
+    if(!/^[+-]?\d{1,4}(,\d{3})?(\s+[+-]?\d{1,4}(,\d{3})?)+$/.test(rowLine))return null;
+    const rowNums=numsIn(rowLine);idx++;
+    const trailing=singleNum(lines[idx]);
+    return {base:baseVal,lo,hi,rowNums,trailing};
+  }
   lines.forEach((line,li)=>{
    const compact=line.replace(/\s/g,"");
+   if(compact.includes("교육과정편성표"))inHoursTable=true;
    /* 학년·학년군 문맥 갱신 (표제·짧은 줄에서만). 표가 바뀌면 앞 블록을 확정한다 */
    const prevGrade=curGrade,prevGk=curGk;
    if(/3\s*[,·~\-]\s*4\s*학년군/.test(line))curGk="g34";
@@ -3386,6 +3420,14 @@ function extractDocHours(docs){
        if(detail&&!detail.gradeUnit&&grandTotals[gk]===undefined&&!isSub)
          grandTotals[gk]=detail.total;
      });
+     /* 편성표 안 창의적 체험활동 소계: 기준 204로 시작하고 학년군 합계로 끝난다
+        (예: 소계 204 48 52 100 -7 44 51 95 195). 자율·자치/동아리/진로 행은
+        라벨이 세로로 쪼개져 읽히지 않으므로 소계 합계를 창체 편성시수로 쓴다. */
+     if(isSub&&inHoursTable&&curGk&&nums[0]===204&&nums.length>=3){
+       const creativeTotal=nums[nums.length-1];
+       if(creativeTotal>=Math.ceil(204*.65)&&creativeTotal<=Math.floor(204*1.35))
+         store(subjectTotals,subjectDetails,curGk,"창의적 체험활동",{total:creativeTotal,merged:true});
+     }
      lastSubject=null;pendingOrphans=[];
      return;
    }
@@ -3427,7 +3469,9 @@ function extractDocHours(docs){
    const compCell=cells?cells.find(c=>COMP_GROUP[c]&&cells.includes(COMP_GROUP[c])):null;
    /* 교과 행 */
    for(const [kw,base0] of [...KEYWORDS].sort((a,b)=>b[0].length-a[0].length)){
-    let pos=line.indexOf(kw);
+    let pos=line.indexOf(kw),spacedName=false;
+    /* '수   학', '영   어'처럼 자간을 벌린 교과명도 같은 교과로 읽는다 */
+    if(pos<0&&!cells&&compact.startsWith(kw)){pos=0;spacedName=true}
     /* 개별 교과명은 교과군 이름 안(사회/도덕의 도덕)에도 들어 있으므로 뒤쪽 칸을 본다 */
     if(compCell===kw){
       const gp=line.indexOf(COMP_GROUP[kw]);
@@ -3444,25 +3488,51 @@ function extractDocHours(docs){
     if(before&&!/^[3-6]학년$/.test(before)&&!/^\d+$/.test(before)
       &&!/^(교과|교과군|영역|구분|과목)$/.test(before)
       &&!/^(고시과목|학교자율시간[12]?|자율시간[12]?)$/.test(before)
-      &&!(compCell===kw&&before===COMP_GROUP[kw]))continue;
+      &&!(compCell===kw&&(before===COMP_GROUP[kw]||before.endsWith(COMP_GROUP[kw]))))continue;
     let gk=curGk;
-    if(kw==="과학/실과"||kw==="과학·실과"||kw==="실과")gk="g56";
-    if(kw==="과학"&&gk==="g56"&&compCell!=="과학")continue; /* 5·6학년군은 과학/실과로 본다 */
     /* 구분 라벨의 숫자(학교자율시간1의 1)는 시수가 아니므로 걷어내고 읽는다 */
     const lineNoKind=line.replace(/학교자율시간(?:[12](?!\d)|\s[12](?=\s|$))/g,"학교자율시간")
       .replace(/자율시간(?:[12](?!\d)|\s[12](?=\s|$))/g,"자율시간");
     const pos2=lineNoKind.indexOf(kw);
-    let nums=numsIn(lineNoKind.slice(pos2+kw.length));
-    if(!nums.length&&pos2>0)nums=numsIn(lineNoKind.slice(0,pos2)); /* 숫자가 교과명 앞에 온 열 뒤섞임 */
-    /* 교과명만 있는 줄: 뒤따르는 숫자 줄들을 행 숫자로 본다 (셀 단위 추출·열 뒤섞임) */
-    if(!nums.length&&compact===kw.replace(/\s/g,"")){
-      for(let k=1;k<=14&&li+k<lines.length;k++){
-        const nl=lines[li+k].replace(/\s/g,"");
-        if(/^-?\d{1,4}(,\d{3})?(~\d{1,4}(,\d{3})?)?$/.test(nl))
-          nums.push(...numsIn(lines[li+k]));
-        else break;
+    let nums=spacedName?numsIn(lineNoKind.replace(/\s/g,"").slice(kw.length))
+      :numsIn(lineNoKind.slice(pos2+kw.length));
+    if(!nums.length&&pos2>0&&!spacedName)nums=numsIn(lineNoKind.slice(0,pos2)); /* 숫자가 교과명 앞에 온 열 뒤섞임 */
+    /* PDF 편성표의 쌓인 기준·범위 칸 + 편성 행 + 병합 합계 줄을 통째로 읽는다.
+       개별 교과(사회·음악·과학) 행에 교과군 기준(272·272·340)이 적혀 있고
+       뒤에 홀로 찍힌 숫자가 교과군 학년군 합계(281·272 등)이면, 그 값을
+       교과군 편성시수로 확정하고 개별 교과는 편성 행 숫자만으로 읽는다.
+       활동 행(나는장흥탐험가 29 등) 시수는 교과군 합계에 이미 포함되어 있다. */
+    let stacked=null,stackedGroupTotal=null;
+    if(!cells)stacked=stackedRow(li,nums);
+    if(stacked){
+      const groupBase={"사회/도덕":272,"음악/미술":272,"과학/실과":340}[COMP_GROUP[kw]];
+      if(COMP_GROUP[kw]&&stacked.base===groupBase&&stacked.trailing!==null
+        &&plausible(stacked.trailing,groupBase)){
+        stackedGroupTotal=stacked.trailing;
+        nums=stacked.rowNums.slice();
+        if(COMP_GROUP[kw]==="과학/실과")gk="g56";
+      }else{
+        nums=stacked.rowNums.concat(stacked.trailing!==null?[stacked.trailing]:[]);
       }
+      if(kw==="영어")gk=stacked.base===204?"g56":stacked.base===136?"g34":gk;
+    }else{
+      /* 교과명만 있는 줄: 뒤따르는 숫자 줄들을 행 숫자로 본다 (셀 단위 추출·열 뒤섞임) */
+      if(!nums.length&&compact===kw.replace(/\s/g,"")){
+        for(let k=1;k<=14&&li+k<lines.length;k++){
+          const nl=lines[li+k].replace(/\s/g,"");
+          if(/^-?\d{1,4}(,\d{3})?(~\d{1,4}(,\d{3})?)?$/.test(nl))
+            nums.push(...numsIn(lines[li+k]));
+          else break;
+        }
+      }
+      /* 숫자 하나 뒤에 '(±54)' 같은 기준 보조 표기가 오면 그 숫자는 기준시수이지
+         편성시수가 아니므로, 쌓인 칸 구조로 확정하지 못한 경우에도 편성시수로
+         저장하지 않는다(기준 272를 사회 편성으로 읽는 오진 방지). */
+      if(nums.length===1&&[lines[li+1],lines[li+2]].some(t=>
+        /^\([±+]\d+\)$/.test(String(t||"").replace(/\s/g,""))))nums=[];
     }
+    if((kw==="과학/실과"||kw==="과학·실과"||kw==="실과")&&gk!=="g34")gk="g56";
+    if(kw==="과학"&&gk==="g56"&&compCell!=="과학"&&stackedGroupTotal===null)continue; /* 5·6학년군은 과학/실과로 본다 */
     /* 기준·범위 숫자로 학년군 추정 (영어 136=3·4학년군, 204=5·6학년군 등) */
     let base=base0;
     if(kw==="영어"){
@@ -3509,6 +3579,21 @@ function extractDocHours(docs){
       else if(curGrade&&sum>=base*.35&&sum<=base*.65)detail={total:sum,gradeUnit:true};
     }
     if(!detail)detail=parseRowNumbers(nums,base,kw,{grade:curGrade,breakdown:header&&header.breakdown});
+    if(stacked&&detail)detail.merged=true;
+    if(stackedGroupTotal!==null&&gk)
+      store(subjectTotals,subjectDetails,gk,COMP_GROUP[kw],{total:stackedGroupTotal,merged:true});
+    /* 한글·DOCX 셀 행에서는 교과군 합계가 개별 교과 합계 뒤 마지막 칸에 온다
+       (예: 사회 행 ... | 185 | 281). 기준 칸이 교과군 기준과 같고 마지막 값이
+       개별 교과 합계보다 크면 그 값을 교과군 편성시수로 확정한다. 활동 행
+       시수는 교과군 합계에 이미 포함되어 있다. */
+    if(cells&&compCell===kw&&detail&&gk){
+      const groupBase={"사회/도덕":272,"음악/미술":272,"과학/실과":340}[COMP_GROUP[kw]];
+      const numericCells=cells.map(cellNumVal).filter(v=>v!==null);
+      const lastCell=numericCells[numericCells.length-1];
+      if(groupBase&&numericCells.includes(groupBase)&&lastCell>detail.total
+        &&plausible(lastCell,groupBase))
+        store(subjectTotals,subjectDetails,gk,COMP_GROUP[kw],{total:lastCell,merged:true});
+    }
     if(!kind&&!(detail&&detail.auto>0)&&(!/기준/.test(line)||/편성|합계/.test(line))){
       /* 구분 라벨 없는 교과 행은 뒤에 학교자율시간 행이 붙을 때 고시과목 행으로
          합산할 수 있도록 보관한다. 자율 시수까지 이미 들어 있는 한 행짜리
@@ -3932,37 +4017,6 @@ function renderDocs(target){
      +'<mark class="target" id="docTarget">'+esc(target)+"</mark>"
      +highlight(text.slice(idx+target.length));
  }else $("#docText").innerHTML=highlight(text);
-}
-/* 진단 카드 클릭 → 해당 문서로 바꾸고 원문의 지적 위치를 표시해 스크롤한다 */
-function jumpToFinding(f){
- if(!f||!f.doc)return;
- const docIdx=state.docs.findIndex(d=>d.name===f.doc);
- if(docIdx<0){toast("원문 문서를 찾지 못했습니다. 파일을 다시 탑재해 점검하십시오.");return}
- activeDoc=docIdx;
- const text=state.docs[docIdx].text;
- const quoted=(String(f.detail||"").match(/‘([^’]{2,60})’/)||[])[1];
- const codeInDetail=(String(f.detail||"").match(/\[[^\]]+\d{2}-\d{2}\]/)||[])[0];
- const keyword=/평가/.test(f.title)?"성취수준":/핵심아이디어/.test(f.title)?"핵심아이디어"
-   :/활동명/.test(f.title)?"활동명":/교재/.test(f.title)?"교재":/외부/.test(f.title)?"외부":"";
- const candidates=[f.search,f.quote,codeInDetail,f.vs&&f.vs[0],quoted,keyword]
-   .filter(Boolean).map(x=>String(x).trim()).filter(Boolean);
- let target="";
- for(const cand of candidates){
-   for(const len of [120,80,50,30]){
-     const piece=cand.slice(0,len);
-     if(piece.length>=4&&text.includes(piece)){target=piece;break}
-   }
-   if(target)break;
- }
- renderDocs(target||undefined);
- requestAnimationFrame(()=>{
-   const mark=$("#docTarget");
-   if(mark)mark.scrollIntoView({behavior:"smooth",block:"center"});
-   else{
-     $("#docText").scrollIntoView({behavior:"smooth",block:"start"});
-     toast("원문에서 정확한 위치를 찾지 못해 문서 처음을 표시합니다.");
-   }
- });
 }
 function sentences(s){return s.split(/(?<=[다요음임])\.\s+|(?<=\.)\s+/).map(x=>x.trim()).filter(x=>x.length>4)}
 /* ================= 평가계획 서식·미평가 성취기준 대조 =================
@@ -4916,12 +4970,7 @@ function renderDocFindings(){
  const box=$("#docFindings");
  if(!state.docs.length){box.innerHTML='<div class="empty">아직 진단 결과가 없습니다.</div>';return}
  if(!docFindings.length){box.innerHTML='<div class="finding ok"><h4><span class="badge ok">적정</span>자동 진단 지적 없음</h4><p>코드 체계, 핵심아이디어, 3범주 진술 형식, 성취기준 문장 유사도(초등 중복·중학교 선행학습 대조와 중학교 핵심 개념어 탐지), 차시별 지도계획, 평가계획 정합성에서 적출된 사항이 없습니다. 최종 판정은 원문 대조 후 확정하십시오.</p></div>';return}
- box.innerHTML=docFindings.map((f,i)=>findingCard(f,i)).join("");
- box.querySelectorAll("[data-finding]").forEach(card=>{
-   const go=()=>jumpToFinding(docFindings[+card.dataset.finding]);
-   card.addEventListener("click",go);
-   card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}});
- });
+ box.innerHTML=docFindings.map(f=>findingCard(f)).join("");
 }
 </script>
 <script>
