@@ -7122,7 +7122,8 @@ $("#btnPrint").addEventListener("click",()=>{
 /* ================= HWPX 직접 생성 =================
    공식 컨설팅 서식 틀: A4, 여백 위 18·아래 15·좌우 20mm(본문 너비 170mm).
    제목은 HY헤드라인M 가운데 + 겹밑줄, 절 제목은 남색 헤드라인, 표는 위·아래 굵은 선(0.4mm)과
-   안쪽 가는 선(0.12mm), 머리 행·이름 칸 옅은 바탕, 셀 여백 좌우 1.8·위아래 1.0mm.
+   안쪽 가는 선(0.12mm), 머리 행·이름 칸 옅은 바탕, 셀 여백 좌우 1.6·위아래 0.8mm.
+   표는 글자처럼 취급하지 않아 쪽 경계에서 셀 단위로 나뉘고 머리 행이 반복된다(hpTbl 참조).
    의견 문장은 ○ → - → * 개조식 내어쓰기로 둘째 줄부터 글머리 뒤에 맞춘다. */
 const xesc=t=>String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const hu=v=>Math.round(v*7200/25.4); /* mm → HWPUNIT */
@@ -7155,20 +7156,20 @@ const HP_PARA=[
  ["CENTER",130,0,0,2.5,4.5,1],      /* 1 부제 */
  ["LEFT",130,0,0,5,2,1],            /* 2 절 제목 */
  ["CENTER",135,0,0,0,0,0],          /* 3 표 머리 행 */
- ["LEFT",145,0,0,0,0.6,0],          /* 4 표 본문 왼쪽 */
+ ["LEFT",145,0,0,0,0.4,0],          /* 4 표 본문 왼쪽 */
  ["CENTER",145,0,0,0,0,0],          /* 5 표 가운데(연번·구분·결과) */
  ["CENTER",140,0,0,0,0,0],          /* 6 이름 칸 */
  ["LEFT",140,0,0,0,0,0],            /* 7 상단 정보 값 */
- ["LEFT",150,4.5,-4.5,1.8,0.8,1],   /* 8 개조식 ○ */
- ["LEFT",150,8,-3.5,0,0.6,0],       /* 9 개조식 - */
- ["LEFT",150,11.5,-3.5,0,0.6,0],    /* 10 개조식 * · */
+ ["LEFT",150,4.5,-4.5,1.2,0.6,1],   /* 8 개조식 ○ */
+ ["LEFT",150,8,-3.5,0,0.4,0],       /* 9 개조식 - */
+ ["LEFT",150,11.5,-3.5,0,0.4,0],    /* 10 개조식 * · */
  ["LEFT",155,8,-3.5,0,1,0],         /* 11 공통 안내 · */
  ["JUSTIFY",155,0,0,0,1.2,0],       /* 12 부록 본문 */
  ["CENTER",110,0,0,0,0,0],          /* 13 제목 칸 */
  ["LEFT",100,0,0,0,0,0],            /* 14 빈 문단·표 문단 */
- ["JUSTIFY",145,0,0,0,0.6,0],       /* 15 표 본문 양쪽(긴 성취기준) */
+ ["JUSTIFY",145,0,0,0,0.4,0],       /* 15 표 본문 양쪽(긴 성취기준) */
  ["LEFT",130,0,0,4,1.8,1],          /* 16 부록 소제목 */
- ["LEFT",150,4.5,-4.5,0,0.8,1]      /* 17 개조식 ○(칸 첫 줄) */
+ ["LEFT",150,4.5,-4.5,0,0.6,1]      /* 17 개조식 ○(칸 첫 줄) */
 ];
 /* 테두리·바탕: 0 없음, 1 제목 겹밑줄, 2~ 표 칸(바탕 3종 × 위선 × 아래선) */
 const HP_FILLS={none:null,head:"#E3E7ED",label:"#EEF2F6"};
@@ -7258,28 +7259,25 @@ function hpCellParas(cell){
  return String(text??"").split("\n").map(line=>hpP(line,{para,char:chr})).join("");
 }
 /* rows: 칸은 문자열 또는 {text,para,char,fill,va,outline,bf,margin}. widths: 열 너비 mm(합 170).
-   opts: {header:머리 행 반복 여부, minH:최소 행 높이mm, headH:머리 행 높이mm} */
+   opts: {header:머리 행 반복 여부, minH:최소 행 높이mm, headH:머리 행 최소 높이mm}
+   표는 글자처럼 취급하지 않는 본문 흐름 표(treatAsChar=0)로 만든다. 글자처럼 취급하는
+   표는 쪽 경계에서 나뉘지 않아 통째로 다음 쪽으로 밀리고 제목 줄 반복도 듣지 않으므로,
+   1쪽에서 시작한 표가 분량 때문에 2쪽으로 넘어가도 셀 단위(pageBreak=CELL)로 이어지고
+   머리 행이 쪽마다 반복되게 한다. 행 높이는 내용으로 어림한 고정값이 아니라 최소 높이만
+   적어, 셀 안 문단이 길면 한글이 행을 자동으로 늘리고 쪽 경계에서는 셀 내용이 다음
+   쪽으로 이어지게 한다. */
 function hpTbl(rows,widths,opts){
  opts=opts||{};
  const colW=widths.map(hu);
  colW[colW.length-1]+=hu(170)-colW.reduce((a,b)=>a+b,0);
  const total=colW.reduce((a,b)=>a+b,0);
  const heights=rows.map((row,ri)=>{
-   let lines=1,col=0;
+   let minH=ri===0&&opts.header?(opts.headH||7.5):(opts.minH||7.2);
    row.forEach(cell=>{
-     const span=(cell&&cell.colSpan)||1;
-     const cellW=widths.slice(col,col+span).reduce((a,b)=>a+b,0);
-     col+=span;
-     const text=String(cell&&typeof cell==="object"?cell.text:cell??"");
-     const inner=Math.max(cellW-3.6,6);
-     const perLine=Math.max(Math.floor(inner/3.35),4);
-     let wrapped=text.split("\n").reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/perLine)),0);
      const sig=cell&&cell.signature?hpSignatureSize():null;
-     if(sig)wrapped+=Math.max(0,sig.h/5.2-0.6);
-     lines=Math.max(lines,wrapped);
+     if(sig)minH=Math.max(minH,sig.h+2);
    });
-   const minH=ri===0&&opts.header?(opts.headH||8):(opts.minH||7.2);
-   return Math.max(minH,lines*5.2+2.2);
+   return minH;
  });
  const trs=rows.map((row,ri)=>{
    let col=0;
@@ -7290,7 +7288,7 @@ function hpTbl(rows,widths,opts){
    const isHead=!!opts.header&&ri===0;
    const fill=c.fill||(isHead?"head":"none");
    const bf=c.bf!=null?c.bf:hpBfId(fill,ri===0,ri===rows.length-1);
-   const m=c.margin||[1.8,1.8,1.0,1.0];
+   const m=c.margin||[1.6,1.6,0.8,0.8];
    const va=c.va||(isHead||c.para===5||c.para===6?"CENTER":"TOP");
    return `<hp:tc name="" header="${isHead?1:0}" hasMargin="1" protect="0" editable="0" dirty="0" borderFillIDRef="${bf}">`+
     `<hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="${va}" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${hpCellParas(cell)}</hp:subList>`+
@@ -7298,12 +7296,13 @@ function hpTbl(rows,widths,opts){
     `<hp:cellSz width="${cellWidth}" height="${hu(heights[ri])}"/>`+
     `<hp:cellMargin left="${hu(m[0])}" right="${hu(m[1])}" top="${hu(m[2])}" bottom="${hu(m[3])}"/></hp:tc>`;
  }).join("")+"</hp:tr>"}).join("");
+ const tblId=hpId++;
  return `<hp:p id="${hpId++}" paraPrIDRef="14" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="15">`+
-  `<hp:tbl id="${hpId++}" zOrder="0" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="${opts.header?1:0}" rowCnt="${rows.length}" colCnt="${widths.length}" cellSpacing="0" borderFillIDRef="0" noAdjust="0">`+
+  `<hp:tbl id="${tblId}" zOrder="${tblId}" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="${opts.header?1:0}" rowCnt="${rows.length}" colCnt="${widths.length}" cellSpacing="0" borderFillIDRef="0" noAdjust="0">`+
   `<hp:sz width="${total}" widthRelTo="ABSOLUTE" height="${hu(heights.reduce((a,b)=>a+b,0))}" heightRelTo="ABSOLUTE" protect="0"/>`+
-  `<hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/>`+
+  `<hp:pos treatAsChar="0" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/>`+
   `<hp:outMargin left="0" right="0" top="0" bottom="0"/>`+
-  `<hp:inMargin left="${hu(1.8)}" right="${hu(1.8)}" top="${hu(1.0)}" bottom="${hu(1.0)}"/>`+
+  `<hp:inMargin left="${hu(1.6)}" right="${hu(1.6)}" top="${hu(0.8)}" bottom="${hu(0.8)}"/>`+
   `${trs}</hp:tbl></hp:run></hp:p>`;
 }
 const hpHead=t=>({text:t,para:3,char:5});
