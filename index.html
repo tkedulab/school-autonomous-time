@@ -2658,6 +2658,19 @@ $("#contMode").addEventListener("change",e=>{state.contMode=e.target.checked;run
 function subjTotal(v){if(!v)return null;if(v.total!==""&&v.total!==undefined&&v.total!==null)return num(v.total);if(v.regular!==""||v.auto!=="")return num(v.regular)+num(v.auto);return null}
 const fmtN=n=>Number(n).toLocaleString("ko-KR");
 function selectedGrades(){return [...new Set(state.grades||[])].filter(g=>[3,4,5,6].includes(g)).sort((a,b)=>a-b)}
+/* 검토 학년 표기: 한 학년은 "3학년", 연속 학년은 "3~4학년"·"3~6학년"으로 줄이고,
+   비연속 학년은 쉼표로 나열한다. 의견서 HWPX와 화면 표시가 같은 표기를 쓴다. */
+function formatGrades(list){
+ const gs=[...new Set((list||[]).map(Number).filter(g=>[3,4,5,6].includes(g)))].sort((a,b)=>a-b);
+ if(!gs.length)return "";
+ const parts=[];let start=gs[0],prev=gs[0];
+ for(let i=1;i<=gs.length;i++){
+  if(i<gs.length&&gs[i]===prev+1){prev=gs[i];continue}
+  parts.push(start===prev?start+"학년":start+"~"+prev+"학년");
+  if(i<gs.length){start=prev=gs[i]}
+ }
+ return parts.join(", ");
+}
 /* 검토 학년을 선택하면 그 학년 시트만 점검한다. 선택하지 않은 학년 시트는
    미작성·오류로 판정하지 않으며, 학년을 하나도 선택하지 않으면 전 학년을 점검한다.
    단, 연번 12(전 학년 편성 여부)만 학년군별 시수표로 전 학년을 판정한다. */
@@ -2985,7 +2998,7 @@ function renderHoursReport(){
   <div class="hours-banner ${badN?"is-bad":""}">
    <div class="hb-top"><span class="hb-status ${status.cls}">전체 시수 편성 상태: ${status.text}</span>
    <span class="badge info">${srcLabel}</span></div>
-   <div class="hb-files">탑재 파일: ${hoursMeta.files.map(esc).join(", ")||"(파일명 미확인)"} · 점검 학년: ${hoursMeta.grades.length?hoursMeta.grades.map(g=>g+"학년").join(", "):"미확인"}${(hoursMeta.selectedGrades||[]).length?` (검토 학년 선택: ${hoursMeta.selectedGrades.map(g=>g+"학년").join(", ")})`:" (검토 학년 미선택 — 전 학년 점검)"}</div>
+   <div class="hb-files">탑재 파일: ${hoursMeta.files.map(esc).join(", ")||"(파일명 미확인)"} · 점검 학년: ${formatGrades(hoursMeta.grades)||"미확인"}${(hoursMeta.selectedGrades||[]).length?` (검토 학년 선택: ${formatGrades(hoursMeta.selectedGrades)})`:" (검토 학년 미선택 — 전 학년 점검)"}</div>
    <div class="hb-chips">${gradeChips}</div>
    ${hoursMeta.blankGrades.length?`<p class="hb-note">${hoursMeta.blankGrades.map(g=>g+"학년").join(", ")} 시트는 모든 시수 칸이 비어 있는 <strong>미작성 시트</strong>로 구분했습니다.</p>`:""}
    ${(hoursMeta.excludedGrades||[]).length?`<p class="hb-note">검토 학년으로 선택하지 않은 ${hoursMeta.excludedGrades.map(g=>g+"학년").join(", ")} 시트는 연번 7~11 점검에서 제외했으며, 연번 12 전 학년 편성 여부만 학년군별 시수표(1차·2차년도)로 확인했습니다.</p>`:""}
@@ -6090,7 +6103,7 @@ function appendixSourceLines(){
 }
 function buildAppendixPrompt(){
  const src=appendixSourceLines();
- const grades=state.grades.length?state.grades.map(g=>g+"학년").join(", "):"(미지정)";
+ const grades=formatGrades(state.grades)||"(미지정)";
  /* 목표는 학년별로 쓴다. 연속 운영 모드에서는 검토 학년 선택과 관계없이 3~6학년 전 학년이 대상이고,
     그 밖에는 검토 학년(없으면 탑재 문서에서 확인되는 학년)이 대상이다. */
  const targetGrades=state.contMode?[3,4,5,6]
@@ -6789,7 +6802,7 @@ function clearAppendixMissing(key){
  setAppendixParseStatus(appendixLastResult,state.appendix.aiText||"");
 }
 function renderReport(){
- const grades=state.grades.length?state.grades.map(g=>g+"학년").join(", "):"(미지정)";
+ const grades=formatGrades(state.grades)||"(미지정)";
  const badChecks=CHECKS.filter(c=>state.checks[c.no]==="bad");
  const A=state.appendix;
  const missKeys=appendixMissingKeys();
@@ -7388,7 +7401,7 @@ function buildSectionXml(){
   ["BOTH","EVEN","ODD"].map(t=>`<hp:pageBorderFill type="${t}" borderFillIDRef="0" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER">`+
    `<hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill>`).join("")+
  `</hp:secPr><hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl></hp:run>`;
- const grades=state.grades.length?state.grades.map(g=>g+"학년").join(", "):"(미지정)";
+ const grades=formatGrades(state.grades)||"(미지정)";
  const bad=CHECKS.filter(c=>state.checks[c.no]==="bad");
  let x="";
  x+=hpP("",{para:14,char:15,secPr});
@@ -7775,7 +7788,7 @@ async function buildHwpxBlob(){
   const cellsOf=tr=>[...tr.querySelectorAll(":scope > tc")];
   /* 상단 정보 표(tbls[1]) */
   const info=rowsOf(tbls[1]);
-  const grades=state.grades.length?state.grades.map(g=>g+"학년").join(", "):"(미지정)";
+  const grades=formatGrades(state.grades)||"(미지정)";
   tplSetCellText(cellsOf(info[0])[1],state.school||"(학교명 미입력)");
   tplSetCellText(cellsOf(info[0])[3],grades);
   const cons=cellsOf(info[2]);
