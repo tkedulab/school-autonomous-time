@@ -7786,11 +7786,28 @@ async function buildHwpxBlob(){
      연번 14는 두 행 모두 같은 판정. 확인 필요(warn)는 판정을 바꾸지
      않으므로 의견서 검토 칸에는 적정/수정만 적힌다. */
   const verdict=no=>state.checks[no]==="bad"?"수정":"적정";
+  /* 판정 글자색: 템플릿 예시의 빨간 서식이 칸에 남아 있으면 적정도
+     빨갛게 보이므로, 수정=빨강·적정=검정 글자 모양으로 강제한다.
+     header.xml에서 같은 크기·글꼴의 빨강/검정 charPr를 찾는다. */
+  let verdictCharPr={수정:"21",적정:"17"};
+  try{
+    const hdr=await zip.file("Contents/header.xml").async("string");
+    const hdoc=new DOMParser().parseFromString(hdr,"application/xml");
+    const cps=[...hdoc.querySelectorAll("charPr")];
+    const pick=color=>{
+      const c=cps.find(x=>x.getAttribute("textColor")===color&&x.getAttribute("height")==="1000"&&!x.querySelector("bold"));
+      return c?c.getAttribute("id"):null;
+    };
+    verdictCharPr={수정:pick("#FF0000")||"21",적정:pick("#000000")||"17"};
+  }catch(e){}
   const setVerdicts=(tbl,nos)=>{
     const trs=rowsOf(tbl).slice(1);
     trs.forEach((tr,i)=>{
       const cs=cellsOf(tr);
-      tplSetCellText(cs[cs.length-1],verdict(nos[i]));
+      const cell=cs[cs.length-1];
+      const v=verdict(nos[i]);
+      tplSetCellText(cell,v);
+      cell.querySelectorAll("run").forEach(r=>r.setAttribute("charPrIDRef",verdictCharPr[v]));
     });
   };
   setVerdicts(tbls[2],[1,2,3,4,5,6,7,8,9,10,11,12,13]);
