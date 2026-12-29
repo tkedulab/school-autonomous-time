@@ -5794,8 +5794,8 @@ function renderChecklist(){
     <div class="check-title"><div class="cat">${esc(c.cat)}${c.manual?' · <span class="badge info">담당자 소통 확인</span>':""}${reasons.length?' · <span class="badge bad">자동 적출 '+reasons.length+'건</span>':""}${warns.length?' · <span class="badge warn">확인 필요 '+warns.length+'건</span>':""}${tips.length?' · <span class="badge tip">권장 '+tips.length+'건</span>':""}</div>
     <div class="q">${esc(c.q)}</div></div>
     <div class="toggle" role="group" aria-label="연번 ${c.no} 판정">
-      <button data-judge="${c.no}|ok" class="${!bad?"on-ok":""}">적정</button>
-      <button data-judge="${c.no}|bad" class="${bad?"on-bad":""}">수정</button>
+      <button type="button" data-judge="${c.no}|ok" class="${!bad?"on-ok":""}" aria-pressed="${!bad}">적정</button>
+      <button type="button" data-judge="${c.no}|bad" class="${bad?"on-bad":""}" aria-pressed="${bad}">수정</button>
     </div>
    </div>
    ${c.manual?`<div class="manual-note"><strong>담당자 소통 확인</strong> · ${esc(c.manual)}</div>`:""}
@@ -5807,7 +5807,7 @@ function renderChecklist(){
    <textarea data-opinion="${c.no}" placeholder="컨설팅 의견 (의견서 표 2에 반영됩니다)">${esc(state.opinions[c.no])}</textarea>
   </div>`}).join("");
  box.querySelectorAll("[data-judge]").forEach(b=>b.addEventListener("click",()=>{
-   const [no,v]=b.dataset.judge;state.checks[no]=v;renderChecklist();updateKpis();
+   const [no,v]=b.dataset.judge.split("|");state.checks[no]=v;renderChecklist();updateKpis();
  }));
  box.querySelectorAll("[data-phrase]").forEach(b=>b.addEventListener("click",()=>{
    const no=b.dataset.phrase,line="- "+b.dataset.text;
@@ -6888,9 +6888,9 @@ function renderReport(){
  const undoBtnReport=$("#btnAppendixUndoReport");
  if(undoBtnReport)undoBtnReport.addEventListener("click",undoAppendixApply);
  refreshAppendixStatus();
- $$("#report-preview [data-cmp]").forEach(el=>el.addEventListener("input",()=>{const[i,f]=el.dataset.cmp;state.appendix.compare[+i][f]=el.value;if(el.value.trim())clearAppendixMissing("compare");
+ $$("#report-preview [data-cmp]").forEach(el=>el.addEventListener("input",()=>{const[i,f]=el.dataset.cmp.split("|");state.appendix.compare[+i][f]=el.value;if(el.value.trim())clearAppendixMissing("compare");
    const pw=$("#revPlaceWarn");if(pw){const w=appendixRevPlaceWarning();pw.textContent=w;pw.hidden=!w}}));
- $$("#report-preview [data-sys]").forEach(el=>el.addEventListener("input",()=>{const[i,f]=el.dataset.sys;state.appendix.system[+i][f]=el.value;if(el.value.trim())clearAppendixMissing("system")}));
+ $$("#report-preview [data-sys]").forEach(el=>el.addEventListener("input",()=>{const[i,f]=el.dataset.sys.split("|");state.appendix.system[+i][f]=el.value;if(el.value.trim())clearAppendixMissing("system")}));
  const ac=$("#btnAddCmp");if(ac)ac.addEventListener("click",()=>{state.appendix.compare.push({area:"",orig:"",rev:"",note:""});renderReport()});
  const as=$("#btnAddSys");if(as)as.addEventListener("click",()=>{state.appendix.system.push({area:"",idea:"",know:"",proc:"",value:""});renderReport()});
  $$("#report-preview [data-del-cmp]").forEach(b=>b.addEventListener("click",()=>{state.appendix.compare.splice(+b.dataset.delCmp,1);renderReport()}));
