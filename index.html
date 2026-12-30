@@ -310,9 +310,9 @@ footer{max-width:1440px;margin:0 auto;padding:6px 18px 34px;color:var(--mut);fon
 @media(max-width:1100px){.meta-grid{grid-template-columns:1fr 1fr}.head-actions{grid-column:1/-1}.split{grid-template-columns:1fr}.kpi{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:680px){.tabs-in{display:grid;grid-template-columns:1fr 1fr;overflow:visible;padding:8px}.tab-btn{white-space:normal;text-align:left;justify-content:flex-start}main{padding:12px}.meta-grid{grid-template-columns:1fr}.grid2,.grid3,.vs{grid-template-columns:1fr}.report{padding:20px 14px}.card{padding:14px}.tab-btn{padding:11px 10px;font-size:13px}.check-head{flex-direction:column}.toggle{align-self:stretch}.toggle button{flex:1}}
 @media print{
-  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .verdict-bad{color:#ff0000!important}
-  .verdict-ok{color:#000000!important}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;forced-color-adjust:none}
+  .verdict-bad,.verdict-bad span,.verdict-bad font{color:#ff0000!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;forced-color-adjust:none}
+  .verdict-ok,.verdict-ok span,.verdict-ok font{color:#000000!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;forced-color-adjust:none}
   body{background:#fff}header.top,nav.tabs,footer,.no-print,.toast{display:none!important}
   main{padding:0;max-width:none}.panel{display:none!important}#panel4{display:block!important}
   .card{border:0;box-shadow:none;padding:0;margin:0}
@@ -7259,7 +7259,7 @@ function renderReport(){
   <h3>표 1. 활동 계획서 컨설팅 체크리스트</h3>
   <table class="rt"><thead><tr><th style="width:8%">연번</th><th style="width:16%">구분</th><th>점검 항목</th><th style="width:12%">결과</th></tr></thead>
   <tbody>${CHECKS.map(c=>`<tr><td class="c">${c.no}</td><td class="c">${esc(c.cat)}</td><td>${esc(c.q)}</td>
-    <td class="c verdict-cell ${state.checks[c.no]==="bad"?"verdict-bad":"verdict-ok"}" style="font-weight:800;color:${state.checks[c.no]==="bad"?"#ff0000":"#000000"}">${state.checks[c.no]==="bad"?"수정":"적정"}</td></tr>`).join("")}</tbody></table>
+    <td class="c verdict-cell ${state.checks[c.no]==="bad"?"verdict-bad":"verdict-ok"}" style="font-weight:800;color:${state.checks[c.no]==="bad"?"#ff0000":"#000000"}!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;forced-color-adjust:none"><span class="${state.checks[c.no]==="bad"?"verdict-bad":"verdict-ok"}" style="font-weight:800;color:${state.checks[c.no]==="bad"?"#ff0000":"#000000"}!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;forced-color-adjust:none"><font color="${state.checks[c.no]==="bad"?"#ff0000":"#000000"}">${state.checks[c.no]==="bad"?"수정":"적정"}</font></span></td></tr>`).join("")}</tbody></table>
   <h3>표 2. 연번별 상세 컨설팅 내용</h3>
   ${badChecks.length?`<table class="rt"><thead><tr><th style="width:8%">연번</th><th>컨설팅 내용</th></tr></thead>
   <tbody>${badChecks.map(c=>`<tr><td class="c" style="font-weight:800">${c.no}</td>
@@ -7358,8 +7358,16 @@ function reportHtmlForHwp(){
  clone.querySelectorAll("th").forEach(t=>keepCellStyle(t,cellStyle+"background-color:#eef2f6;text-align:center;font-weight:bold;"));
  clone.querySelectorAll("td").forEach(t=>keepCellStyle(t,cellStyle+(t.classList.contains("c")?"text-align:center;":"")));
  /* 판정 글자색 강제: 한글 서식과 같이 수정=빨강, 적정=검정 */
- clone.querySelectorAll(".verdict-bad").forEach(t=>t.setAttribute("style",t.getAttribute("style")+"color:#ff0000!important;font-weight:800;"));
- clone.querySelectorAll(".verdict-ok").forEach(t=>t.setAttribute("style",t.getAttribute("style")+"color:#000000!important;font-weight:800;"));
+ /* 판정 글자는 칸·span·font 세 겹 모두 인라인 색으로 강제한다.
+    글자색은 배경 그래픽 설정과 무관하게 나와야 하며, 인쇄 대화상자에서
+    색상이 '흑백'으로 선택된 경우에만 브라우저가 모든 색을 검정으로 바꾼다. */
+ const forceVerdict=(sel,color)=>clone.querySelectorAll(sel).forEach(t=>{
+   const base="color:"+color+"!important;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact;forced-color-adjust:none;";
+   t.setAttribute("style",(t.getAttribute("style")||"")+base);
+   t.querySelectorAll("span,font").forEach(n=>{n.setAttribute("style",(n.getAttribute("style")||"")+base);if(n.tagName==="FONT")n.setAttribute("color",color)});
+ });
+ forceVerdict(".verdict-bad","#ff0000");
+ forceVerdict(".verdict-ok","#000000");
  clone.querySelectorAll("h2").forEach(t=>t.setAttribute("style","text-align:center;font-family:'Malgun Gothic',sans-serif;font-size:16pt;"));
  clone.querySelectorAll("h3").forEach(t=>t.setAttribute("style","font-family:'Malgun Gothic',sans-serif;font-size:12pt;margin:16px 0 6px;"));
  clone.querySelectorAll("p").forEach(t=>t.setAttribute("style","font-family:'Malgun Gothic',sans-serif;font-size:10.5pt;margin:4px 0;"));
@@ -7744,10 +7752,14 @@ function printReportInNewWindow(){
  w.document.write("<!doctype html><html lang='ko'><head><meta charset='utf-8'>"+
    "<title>학교자율시간 컨설팅 결과 의견서</title>"+
    "<style>body{font-family:'Malgun Gothic',sans-serif;margin:18mm 14mm;color:#111}"+
-   "*{-webkit-print-color-adjust:exact;print-color-adjust:exact}"+
+   "*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;forced-color-adjust:none}"+
    "table{border-collapse:collapse;width:100%}th,td{border:1px solid #333;padding:6px;vertical-align:top}"+
-   "td.c,th.c{text-align:center}.verdict-bad{color:#ff0000!important}.verdict-ok{color:#000000!important}"+
-   "@media print{body{margin:0}@page{margin:16mm 14mm}}</style></head><body>"+
+   "td.c,th.c{text-align:center}"+
+   ".verdict-bad,.verdict-bad span,.verdict-bad font{color:#ff0000!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;forced-color-adjust:none}"+
+   ".verdict-ok,.verdict-ok span,.verdict-ok font{color:#000000!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;forced-color-adjust:none}"+
+   ".print-guide{border:1px solid #f0b8b2;background:#fffafa;color:#7a1f16;padding:10px 12px;margin:0 0 14px;font-size:13px;line-height:1.6}"+
+   "@media print{body{margin:0}.print-guide{display:none!important}@page{margin:16mm 14mm}}</style></head><body>"+
+   "<div class='print-guide'><b>색상 안내:</b> 인쇄 대화상자에서 <b>색상: 컬러</b>를 선택하십시오. '흑백'이면 수정(빨강)도 검정으로 나옵니다. 배경색까지 나오게 하려면 <b>배경 그래픽</b>도 체크하십시오. (이 안내는 인쇄되지 않습니다)</div>"+
    html.replace(/^<html><head><meta charset='utf-8'><\/head><body>/,"").replace(/<\/body><\/html>$/,"")+
    "</body></html>");
  w.document.close();
