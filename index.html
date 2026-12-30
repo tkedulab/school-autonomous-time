@@ -7757,9 +7757,7 @@ function printReportInNewWindow(){
    "td.c,th.c{text-align:center}"+
    ".verdict-bad,.verdict-bad span,.verdict-bad font{color:#ff0000!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;forced-color-adjust:none}"+
    ".verdict-ok,.verdict-ok span,.verdict-ok font{color:#000000!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;forced-color-adjust:none}"+
-   ".print-guide{border:1px solid #f0b8b2;background:#fffafa;color:#7a1f16;padding:10px 12px;margin:0 0 14px;font-size:13px;line-height:1.6}"+
-   "@media print{body{margin:0}.print-guide{display:none!important}@page{margin:16mm 14mm}}</style></head><body>"+
-   "<div class='print-guide'><b>색상 안내:</b> 인쇄 대화상자에서 <b>색상: 컬러</b>를 선택하십시오. '흑백'이면 수정(빨강)도 검정으로 나옵니다. 배경색까지 나오게 하려면 <b>배경 그래픽</b>도 체크하십시오. (이 안내는 인쇄되지 않습니다)</div>"+
+   "@media print{body{margin:0}@page{margin:16mm 14mm}}</style></head><body>"+
    html.replace(/^<html><head><meta charset='utf-8'><\/head><body>/,"").replace(/<\/body><\/html>$/,"")+
    "</body></html>");
  w.document.close();
