@@ -3408,6 +3408,7 @@ function extractDocHours(docs){
  const gradeTotals={},grandTotals={},activities=[],grades=new Set();
  const creativeSubTotals={g34:{},g56:{}}; /* 창체 하위 영역(자율·자치/동아리/봉사/진로) 행 시수 */
  const gradeActivityTotals={}; /* 편성표 활동 행 시수(학년별·교과군별) */
+ const tableZeroGrades=new Set(); /* 편성표 활동 행에서 0차시로 확인된 학년 */
  let mergedBlockCount=0; /* 병합 행 블록을 직접 합산해 확정한 교과 수(안내 문구용) */
  const KEYWORDS=[
   ["창의적 체험활동",204],["사회/도덕",272],["과학/실과",340],["음악/미술",272],
@@ -3838,9 +3839,15 @@ function extractDocHours(docs){
        if(!semIdxs.length)semIdxs=prev.semIdxs||[];
      }
      if(gyeIdxs.length>=2)semIdxs=[];
+     /* 열별 머리행 라벨을 줄마다 합쳐 둔다. 학년(5학년/6학년)·학기(1·2학기)·
+        증감/편성/계가 서로 다른 머리행 줄에 나뉜 서식에서, 활동 행의
+        학년별·학기별 편성시수를 증감 열과 구분해 읽는 데 쓴다. */
+     const colLabels=hCells.map((c,i)=>[...((prev&&prev.colLabels&&prev.colLabels[i])||[]),c]);
+     if(prev&&prev.colLabels&&prev.colLabels.length>colLabels.length)
+       for(let i=colLabels.length;i<prev.colLabels.length;i++)colLabels.push(prev.colLabels[i].slice());
      header={breakdown:/고시/.test(compact)||!!(prev&&prev.breakdown),
        semesters:(compact.includes("1학기")&&compact.includes("2학기"))||!!(prev&&prev.semesters),
-       cells:hCells,totalIdx,semIdxs,gyeIdxs,_consec:true};
+       cells:hCells,totalIdx,semIdxs,gyeIdxs,colLabels,_consec:true};
      if(compact.includes("3~4학년군")||compact.includes("3·4학년군"))curGk="g34";
      if(compact.includes("5~6학년군")||compact.includes("5·6학년군"))curGk="g56";
      lastSubject=null;pendingOrphans=[];inCreativeSection=false;
@@ -3932,16 +3939,19 @@ function extractDocHours(docs){
       개별 교과 행 합산에 들어 있지 않으므로 교과군 활동 시수로 따로 모은다.
       모으지 않으면 교과군·총시수가 활동 시수만큼 모자라 범위 이탈로 오진한다. */
    const actRowM=inHoursTable&&curGrade
-     ?line.match(/^\s*(사회\s*\/\s*도덕|음악\s*\/\s*미술|과학\s*\/\s*실과|예술|국어|수학|체육|영어|과학)\s+.+?\(\s*활동\s*\)\s*(.*)$/):null;
+     ?line.match(/^\s*(사회\s*\/\s*도덕|음악\s*\/\s*미술|과학\s*\/\s*실과|예술|국어|수학|체육|영어|과학)\s+(.+?)\(\s*활동\s*\)\s*(.*)$/):null;
    if(actRowM){
      const group=actRowM[1].replace(/\s/g,"")==="예술"?"음악/미술"
        :actRowM[1].replace(/\s/g,"");
-     const nums=numsIn(actRowM[2]);
+     const nums=numsIn(actRowM[3]);
      const hours=nums.length?nums[nums.length-1]:0;
      if(hours>=5&&hours<=120){
        gradeActivityTotals[curGrade]=gradeActivityTotals[curGrade]||{};
        if(gradeActivityTotals[curGrade][group]===undefined)
          gradeActivityTotals[curGrade][group]=hours;
+       activities.push({grade:curGrade,name:actRowM[2].replace(/[|]/g," ").trim(),subject:group,
+         sem1:hours,sem2:"",semUnknown:true,fromTable:true});
+       grades.add(curGrade);
      }
      lastSubject=null;pendingOrphans=[];
      return;
@@ -3985,7 +3995,32 @@ function extractDocHours(docs){
          const anums=numsIn(line).filter(n=>n>0);
          if(anums.length)actVal=anums[anums.length-1];
        }
-       if(actVal!==null&&actVal>=10&&actVal<=120){
+       /* 학년별·학기별 편성시수: 머리행 열 라벨(학년+학기+편성, 학년+계)로
+          읽는다. 증감 열(+32)·배당 열·창체 하위 영역 숫자를 활동 차시로
+          읽으면 연번 9·10을 오판한다. 한 학년만 운영하는 활동은 다른
+          학년 계가 0인데, 0차시 학년은 단위 활동으로 세지 않는다. */
+       const actName=otherLabels.find(c=>c.replace(/\s/g,"").length>=2)||"";
+       const byGrade={};
+       if(header&&header.colLabels){
+         header.colLabels.forEach((labels,i)=>{
+           const joined=labels.join(" ");
+           const gm=joined.match(/([3-6])\s*학년(?!군)/);
+           const g=gm?+gm[1]:curGrade;
+           if(!g)return;
+           const v=cellNumVal(cells[i]);if(v===null)return;
+           const d=byGrade[g]=byGrade[g]||{sem1:null,sem2:null,gye:null,mapped:false};
+           if(/편성/.test(joined)&&/1\s*학기/.test(joined)){d.sem1=v;d.mapped=true}
+           else if(/편성/.test(joined)&&/2\s*학기/.test(joined)){d.sem2=v;d.mapped=true}
+           else if(gm&&labels.some(l=>l.replace(/\s/g,"")==="계")){d.gye=v;d.mapped=true}
+         });
+       }
+       const mappedGrades=Object.entries(byGrade).filter(([,d])=>d.mapped);
+       if(mappedGrades.length){
+         const mappedTotal=mappedGrades.reduce((s,[,d])=>
+           s+((d.sem1!==null||d.sem2!==null)?(d.sem1||0)+(d.sem2||0):(d.gye||0)),0);
+         if(mappedTotal>0)actVal=mappedTotal;
+       }
+       if(actVal!==null&&actVal<=120&&(actVal>=10||mappedGrades.length)){
          const baseOf=kw=>(KEYWORDS.find(([k])=>k===kw)||[])[1];
          const actInfo=subjCell
            ?{kw:subjCell,base:subjCell==="영어"?(curGk==="g56"?204:136):baseOf(subjCell),
@@ -3996,6 +4031,41 @@ function extractDocHours(docs){
          if(actInfo.base){
            attachPendingOrphans(actInfo,li);
            addBlockRow(actInfo,"auto",line,cells);
+           /* 편성표 활동 행을 단위 활동으로 등록한다. 등록하지 않으면
+              활동명·차시를 다른 곳(합계 행·본문 숫자)에서 추정해 오판한다. */
+           let pushed=false;
+           mappedGrades.forEach(([g,d])=>{
+             let sem1=d.sem1,sem2=d.sem2,semUnknown=false;
+             if(sem1===null&&sem2===null){
+               if(d.gye===null)return;
+               sem1=d.gye;sem2=0;semUnknown=true;
+             }
+             sem1=sem1||0;sem2=sem2||0;
+             if(sem1+sem2<=0)return; /* 0차시 학년은 운영하지 않는 학년 */
+             activities.push({grade:+g,name:actName,subject:actInfo.kw,
+               sem1:sem1||"",sem2:sem2||"",semUnknown,fromTable:true});
+             grades.add(+g);pushed=true;
+           });
+           if(!pushed&&curGrade&&actVal>0){
+             activities.push({grade:curGrade,name:actName,subject:actInfo.kw,
+               sem1:actVal,sem2:"",semUnknown:true,fromTable:true});
+             grades.add(curGrade);
+           }
+           /* 머리행에 있는 학년 중 이 활동 행에서 양의 시수가 없는 학년은
+              0차시(미운영) 학년으로 기록한다. 뒤에서 본문 숫자 등으로
+              추정된 이름 없는 소규모 활동이 그 학년에 붙어 오판하지 않게 한다. */
+           if(mappedGrades.length&&header&&header.colLabels){
+             const headerGrades=new Set();
+             header.colLabels.forEach(labels=>{
+               const gm=labels.join(" ").match(/([3-6])\s*학년(?!군)/);
+               if(gm)headerGrades.add(+gm[1]);
+             });
+             headerGrades.forEach(g=>{
+               const d=byGrade[g];
+               const tot=d?((d.sem1!==null||d.sem2!==null)?(d.sem1||0)+(d.sem2||0):(d.gye||0)):0;
+               if(tot<=0)tableZeroGrades.add(g);
+             });
+           }
            lastSubject={...actInfo,li};
            return;
          }
@@ -4320,7 +4390,7 @@ function extractDocHours(docs){
    if(!(num(a.sem1)+num(a.sem2)>0))return;
    const ex=merged.find(x=>x.grade===a.grade&&a.name&&x.name===a.name);
    if(ex){ex.sem1=Math.max(num(ex.sem1),num(a.sem1))||"";ex.sem2=Math.max(num(ex.sem2),num(a.sem2))||"";
-     ex.semUnknown=ex.semUnknown&&a.semUnknown;return}
+     ex.semUnknown=ex.semUnknown&&a.semUnknown;ex.fromTable=ex.fromTable||a.fromTable;return}
    if(merged.some(x=>x.grade===a.grade&&x.name===a.name
      &&num(x.sem1)===num(a.sem1)&&num(x.sem2)===num(a.sem2)))return;
    merged.push({...a});
@@ -4329,7 +4399,14 @@ function extractDocHours(docs){
  const finalActs=merged.filter(a=>{
    if(a.name)return true;
    const sameGrade=named.filter(x=>x.grade===a.grade);
+   const aTotal=num(a.sem1)+num(a.sem2);
+   /* 편성표 활동 행에서 0차시로 확인된 학년의 이름 없는 소규모 추정 활동은
+      창체 하위 영역 등 다른 행 숫자를 잘못 읽은 것으로 보고 버린다 */
+   if(tableZeroGrades.has(a.grade)&&aTotal<10)return false;
    if(!sameGrade.length)return true;
+   /* 편성표에서 직접 읽은 활동이 있으면 합계 행 추정값은 단위 활동이 아니고,
+      이름 없는 10차시 미만 추정값은 다른 행 숫자의 조각일 가능성이 커 버린다 */
+   if(sameGrade.some(x=>x.fromTable)&&(a.fromTotal||aTotal<10))return false;
    const sum1=sameGrade.reduce((s,x)=>s+num(x.sem1),0);
    const sum2=sameGrade.reduce((s,x)=>s+num(x.sem2),0);
    /* 합계 행이 활동 합과 같거나, 이름 없는 행이 특정 활동과 같으면 중복 */
