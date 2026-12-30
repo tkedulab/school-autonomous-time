@@ -310,6 +310,9 @@ footer{max-width:1440px;margin:0 auto;padding:6px 18px 34px;color:var(--mut);fon
 @media(max-width:1100px){.meta-grid{grid-template-columns:1fr 1fr}.head-actions{grid-column:1/-1}.split{grid-template-columns:1fr}.kpi{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:680px){.tabs-in{display:grid;grid-template-columns:1fr 1fr;overflow:visible;padding:8px}.tab-btn{white-space:normal;text-align:left;justify-content:flex-start}main{padding:12px}.meta-grid{grid-template-columns:1fr}.grid2,.grid3,.vs{grid-template-columns:1fr}.report{padding:20px 14px}.card{padding:14px}.tab-btn{padding:11px 10px;font-size:13px}.check-head{flex-direction:column}.toggle{align-self:stretch}.toggle button{flex:1}}
 @media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .verdict-bad{color:#ff0000!important}
+  .verdict-ok{color:#000000!important}
   body{background:#fff}header.top,nav.tabs,footer,.no-print,.toast{display:none!important}
   main{padding:0;max-width:none}.panel{display:none!important}#panel4{display:block!important}
   .card{border:0;box-shadow:none;padding:0;margin:0}
@@ -7256,7 +7259,7 @@ function renderReport(){
   <h3>표 1. 활동 계획서 컨설팅 체크리스트</h3>
   <table class="rt"><thead><tr><th style="width:8%">연번</th><th style="width:16%">구분</th><th>점검 항목</th><th style="width:12%">결과</th></tr></thead>
   <tbody>${CHECKS.map(c=>`<tr><td class="c">${c.no}</td><td class="c">${esc(c.cat)}</td><td>${esc(c.q)}</td>
-    <td class="c" style="font-weight:800;color:${state.checks[c.no]==="bad"?"#b42318":"#137547"}">${state.checks[c.no]==="bad"?"수정":"적정"}</td></tr>`).join("")}</tbody></table>
+    <td class="c verdict-cell ${state.checks[c.no]==="bad"?"verdict-bad":"verdict-ok"}" style="font-weight:800;color:${state.checks[c.no]==="bad"?"#ff0000":"#000000"}">${state.checks[c.no]==="bad"?"수정":"적정"}</td></tr>`).join("")}</tbody></table>
   <h3>표 2. 연번별 상세 컨설팅 내용</h3>
   ${badChecks.length?`<table class="rt"><thead><tr><th style="width:8%">연번</th><th>컨설팅 내용</th></tr></thead>
   <tbody>${badChecks.map(c=>`<tr><td class="c" style="font-weight:800">${c.no}</td>
@@ -7342,10 +7345,21 @@ function reportHtmlForHwp(){
  clone.querySelectorAll("input").forEach(inp=>{
    const s=document.createElement("span");s.textContent=inp.value;inp.replaceWith(s);
  });
- const cellStyle="border:1px solid #333;padding:6px;font-family:'Malgun Gothic',sans-serif;font-size:10pt;vertical-align:top;";
+ const cellStyle="border:1px solid #333;padding:6px;font-family:'Malgun Gothic',sans-serif;font-size:10pt;vertical-align:top;-webkit-print-color-adjust:exact;print-color-adjust:exact;";
+ /* 칸 스타일을 인쇄용으로 바꿀 때 원래 인라인 글자색·굵기·정렬·너비를 지우지 않는다.
+    예전에는 setAttribute로 통째로 덮어써 판정 칸의 붉은색(수정)이 PDF에서 사라졌다. */
+ const keepCellStyle=(t,base)=>{
+   const keep=["color","font-weight","text-align","width"]
+     .map(k=>[k,t.style.getPropertyValue(k)]).filter(([,v])=>v)
+     .map(([k,v])=>k+":"+v+";").join("");
+   t.setAttribute("style",base+keep);
+ };
  clone.querySelectorAll("table").forEach(t=>t.setAttribute("style","border-collapse:collapse;width:100%;font-family:'Malgun Gothic',sans-serif;"));
- clone.querySelectorAll("th").forEach(t=>t.setAttribute("style",cellStyle+"background-color:#eef2f6;text-align:center;font-weight:bold;"));
- clone.querySelectorAll("td").forEach(t=>t.setAttribute("style",cellStyle));
+ clone.querySelectorAll("th").forEach(t=>keepCellStyle(t,cellStyle+"background-color:#eef2f6;text-align:center;font-weight:bold;"));
+ clone.querySelectorAll("td").forEach(t=>keepCellStyle(t,cellStyle+(t.classList.contains("c")?"text-align:center;":"")));
+ /* 판정 글자색 강제: 한글 서식과 같이 수정=빨강, 적정=검정 */
+ clone.querySelectorAll(".verdict-bad").forEach(t=>t.setAttribute("style",t.getAttribute("style")+"color:#ff0000!important;font-weight:800;"));
+ clone.querySelectorAll(".verdict-ok").forEach(t=>t.setAttribute("style",t.getAttribute("style")+"color:#000000!important;font-weight:800;"));
  clone.querySelectorAll("h2").forEach(t=>t.setAttribute("style","text-align:center;font-family:'Malgun Gothic',sans-serif;font-size:16pt;"));
  clone.querySelectorAll("h3").forEach(t=>t.setAttribute("style","font-family:'Malgun Gothic',sans-serif;font-size:12pt;margin:16px 0 6px;"));
  clone.querySelectorAll("p").forEach(t=>t.setAttribute("style","font-family:'Malgun Gothic',sans-serif;font-size:10.5pt;margin:4px 0;"));
@@ -7730,7 +7744,9 @@ function printReportInNewWindow(){
  w.document.write("<!doctype html><html lang='ko'><head><meta charset='utf-8'>"+
    "<title>학교자율시간 컨설팅 결과 의견서</title>"+
    "<style>body{font-family:'Malgun Gothic',sans-serif;margin:18mm 14mm;color:#111}"+
+   "*{-webkit-print-color-adjust:exact;print-color-adjust:exact}"+
    "table{border-collapse:collapse;width:100%}th,td{border:1px solid #333;padding:6px;vertical-align:top}"+
+   "td.c,th.c{text-align:center}.verdict-bad{color:#ff0000!important}.verdict-ok{color:#000000!important}"+
    "@media print{body{margin:0}@page{margin:16mm 14mm}}</style></head><body>"+
    html.replace(/^<html><head><meta charset='utf-8'><\/head><body>/,"").replace(/<\/body><\/html>$/,"")+
    "</body></html>");
@@ -7766,8 +7782,8 @@ const HP_CHAR=[
  [0,10,"#16233B",1,-3],    /* 5 표 머리 행 */
  [0,10,"#222222",0,-3],    /* 6 표 본문 */
  [0,10,"#222222",1,-3],    /* 7 표 본문 굵게 */
- [0,10,"#B42318",1,-3],    /* 8 결과 '수정' */
- [0,10,"#137547",1,-3],    /* 9 결과 '적정' */
+ [0,10,"#FF0000",1,-3],    /* 8 결과 '수정' (빨강) */
+ [0,10,"#000000",1,-3],    /* 9 결과 '적정' (검정) */
  [0,10.5,"#16233B",1,-3],  /* 10 이름 칸 */
  [0,10.5,"#222222",0,-3],  /* 11 상단 정보 값 */
  [0,10.5,"#17396B",1,-3],  /* 12 개조식 ○ 줄 */
